@@ -16,6 +16,7 @@ import { Route as FactoriesRouteImport } from './routes/factories'
 import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAccountsRouteImport } from './routes/admin/accounts'
 import { Route as AdminCampaignsRouteImport } from './routes/admin/campaigns'
@@ -66,6 +67,11 @@ const LoginRoute = LoginRouteImport.update({
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -157,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/gallery': typeof GalleryRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/accounts': typeof AdminAccountsRoute
   '/admin/campaigns': typeof AdminCampaignsRoute
   '/admin/consultations': typeof AdminConsultationsRoute
@@ -180,6 +187,7 @@ export interface FileRoutesByTo {
   '/gallery': typeof GalleryRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/accounts': typeof AdminAccountsRoute
   '/admin/campaigns': typeof AdminCampaignsRoute
   '/admin/consultations': typeof AdminConsultationsRoute
@@ -206,6 +214,7 @@ export interface FileRoutesById {
   '/gallery': typeof GalleryRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin/accounts': typeof AdminAccountsRoute
   '/admin/campaigns': typeof AdminCampaignsRoute
   '/admin/consultations': typeof AdminConsultationsRoute
@@ -233,6 +242,7 @@ export interface FileRouteTypes {
     | '/gallery'
     | '/login'
     | '/profile'
+    | '/sitemap.xml'
     | '/admin/accounts'
     | '/admin/campaigns'
     | '/admin/consultations'
@@ -256,6 +266,7 @@ export interface FileRouteTypes {
     | '/gallery'
     | '/login'
     | '/profile'
+    | '/sitemap.xml'
     | '/admin/accounts'
     | '/admin/campaigns'
     | '/admin/consultations'
@@ -281,6 +292,7 @@ export interface FileRouteTypes {
     | '/gallery'
     | '/login'
     | '/profile'
+    | '/sitemap.xml'
     | '/admin/accounts'
     | '/admin/campaigns'
     | '/admin/consultations'
@@ -307,6 +319,7 @@ export interface RootRouteChildren {
   GalleryRoute: typeof GalleryRoute
   LoginRoute: typeof LoginRoute
   ProfileRoute: typeof ProfileRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   DirectoryFactoryIdRoute: typeof DirectoryFactoryIdRoute
   DirectoryIndexRoute: typeof DirectoryIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -361,6 +374,13 @@ declare module '@tanstack/react-router' {
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -530,6 +550,7 @@ const rootRouteChildren: RootRouteChildren = {
   GalleryRoute: GalleryRoute,
   LoginRoute: LoginRoute,
   ProfileRoute: ProfileRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   DirectoryFactoryIdRoute: DirectoryFactoryIdRoute,
   DirectoryIndexRoute: DirectoryIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
