@@ -95,7 +95,17 @@ const explicitBaseURL = env("BETTER_AUTH_URL");
 // Explicit `string[]` (not a readonly tuple) — Better Auth's DynamicBaseURLConfig
 // requires a mutable `allowedHosts: string[]`.
 const previewAllowedHosts: string[] = [...PREVIEW_ALLOWED_HOSTS];
-const PRODUCTION_HOSTS = ["san3fimasr.com", "www.san3fimasr.com", "san3fimasr-i3un.vercel.app"];
+const PRODUCTION_HOSTS = [
+  "san3fimasr.com",
+  "www.san3fimasr.com",
+  "san3fimasr.vercel.app",
+  // Added once the user pointed a second domain at this same deployment
+  // (sanaaly.net) — without these, Better Auth can't resolve a baseURL for
+  // requests arriving on that host at all (not just OAuth: email/password
+  // sign-in from there would also fail with "Invalid origin").
+  "sanaaly.net",
+  "www.sanaaly.net",
+];
 // Local `npm run dev` (port 8080 contract). Browsers may send Origin as any of
 // these for the same server — trusting only `localhost` rejects `127.0.0.1` and
 // breaks email/password with "Invalid origin".
@@ -104,6 +114,16 @@ const LOCAL_DEV_ORIGINS: string[] = [
   "http://127.0.0.1:8080",
   "http://[::1]:8080",
 ];
+
+// Real production OAuth credentials for Google, registered directly in Google
+// Cloud Console for THIS app's own domains (NOT the shared Grok broker — see
+// the `grokOAuthPlugin` below, which only ever works on `*.grok-sandbox.com`).
+// Optional: when unset, native Google sign-in is simply off and the broker
+// button (if configured) is the only sign-in path. Gated on BOTH vars so a
+// half-set pair (e.g. id copied, secret forgotten) doesn't half-enable this.
+const googleClientId = env("GOOGLE_CLIENT_ID");
+const googleClientSecret = env("GOOGLE_CLIENT_SECRET");
+const nativeGoogleConfigured = Boolean(googleClientId && googleClientSecret);
 const baseURL = explicitBaseURL ?? {
   // Include loopback hosts so dynamic baseURL resolves for local email/password
   // (not only the preview wildcard).
@@ -215,6 +235,15 @@ export const auth = betterAuth({
 
   // Local email/password — toggled only via `./email-password` (not a plugin).
   ...(emailAndPasswordEnabled ? { emailAndPassword: { enabled: true } } : {}),
+
+  // Native Google sign-in using THIS app's own Google Cloud OAuth client
+  // (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`), separate from the broker's
+  // `grok-google` genericOAuth provider below. Uses Better Auth's built-in
+  // `/api/auth/callback/google` route — no provider id collision with the
+  // broker's `grok-google` (whose callback is `/api/auth/oauth2/callback/grok-google`).
+  ...(nativeGoogleConfigured
+    ? { socialProviders: { google: { clientId: googleClientId!, clientSecret: googleClientSecret! } } }
+    : {}),
 
   // `__Host-` prefixed cookies: the browser REFUSES any same-named cookie that
   // carries a `Domain` attribute, so a sibling `*.grok.me` app cannot "toss" a
