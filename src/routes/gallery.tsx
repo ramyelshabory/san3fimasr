@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Picture } from "@/components/picture";
 import { SiteShell } from "@/components/site-shell";
 
 export const Route = createFileRoute("/gallery")({
@@ -52,7 +53,7 @@ function GalleryPage() {
       <div className="grid gap-4 md:grid-cols-2">
         {shots.map((shot) => (
           <figure key={shot.title} className="overflow-hidden rounded-card border border-line bg-surface">
-            <img src={shot.src} alt={shot.title} className="h-56 w-full object-cover md:h-72" />
+            <Picture src={shot.src} alt={shot.title} className="h-56 w-full object-cover md:h-72" />
             <figcaption className="p-4">
               <p className="font-bold">{shot.title}</p>
               <p className="mt-1 text-sm text-muted">{shot.caption}</p>
