@@ -5,6 +5,7 @@ import { z } from "zod";
 import { isPhoneEmail } from "@/lib/account-id";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
+import { emailConfigured, sendEmail } from "@/lib/email.server";
 
 const kindSchema = z.object({
   kind: z.enum(["auto", "factory", "buyer"]).optional(),
@@ -64,7 +65,36 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
       insert into password_reset (id, email, code_hash, expires_at)
       values (${id}, ${email}, ${codeHash(code)}, ${expires})
     `;
-    return { found: true as const, code };
+    // Security: once a real email provider is configured, the code must never
+    // be returned to the client — it goes to the account's inbox only.
+    // Without one configured (local/dev/preview with no RESEND_API_KEY), fall
+    // back to the old behavior of returning it so the on-screen dev flow
+    // keeps working.
+    if (isPhoneEmail(email)) {
+      // Phone-based accounts have no real inbox to email; keep the on-screen
+      // fallback for these regardless of email configuration.
+      return { found: true as const, code };
+    }
+    if (!emailConfigured()) {
+      return { found: true as const, code };
+    }
+    const sent = await sendEmail({
+      to: email,
+      subject: "كود استعادة كلمة السر — صنع في مصر",
+      html: `
+        <div dir="rtl" style="font-family:sans-serif;font-size:16px;line-height:1.6">
+          <p>طلبت استعادة كلمة السر لحسابك في <b>صنع في مصر</b>.</p>
+          <p>كود الاستعادة:</p>
+          <p style="font-size:28px;font-weight:bold;letter-spacing:4px">${code}</p>
+          <p>الكود صالح لمدة 15 دقيقة. لو ما طلبتش الاستعادة دي، تجاهل الرسالة دي.</p>
+        </div>
+      `,
+    });
+    // If the send genuinely failed (provider down, bad key), do NOT fall back
+    // to revealing the code — that would reopen the exact leak this is
+    // fixing. Tell the client delivery failed instead; the user can retry.
+    if (!sent) return { found: true as const, code: undefined, deliveryFailed: true as const };
+    return { found: true as const, code: undefined };
   });
 
 const resetConfirm = z.object({
