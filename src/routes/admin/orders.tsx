@@ -2,15 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
 import { money } from "@/lib/factories";
-import { orderStatusLabel, usePlatform, type OrderStatus } from "@/lib/platform";
+import { orderStatusLabel, useOrdersData, useSetOrderStatus, type OrderStatus } from "@/lib/orders";
 
 export const Route = createFileRoute("/admin/orders")({ component: OrdersPage });
 
 const statuses: OrderStatus[] = ["new", "reviewing", "accepted", "declined"];
 
 function OrdersPage() {
-  const orders = usePlatform((state) => state.orders);
-  const setOrderStatus = usePlatform((state) => state.setOrderStatus);
+  const { orders, isLoading } = useOrdersData();
+  const setOrderStatus = useSetOrderStatus();
 
   return (
     <DashboardShell>
@@ -19,6 +19,7 @@ function OrdersPage() {
         <p className="mb-6 text-sm text-muted">
           سعر المصنع المنشور أو عرض العميل. فريق التشغيل يراجع ويربط الطلب بالمصنع.
         </p>
+        {isLoading ? <p className="text-sm text-muted">بيتحمّل...</p> : null}
         <div className="grid gap-3">
           {orders.map((order) => (
             <article key={order.id} className="rounded-card border border-line bg-surface p-4">
@@ -43,7 +44,7 @@ function OrdersPage() {
                   <button
                     key={status}
                     type="button"
-                    onClick={() => setOrderStatus(order.id, status)}
+                    onClick={() => void setOrderStatus(order.id, status)}
                     className={
                       "h-10 rounded-xl px-3 text-sm font-bold " +
                       (order.status === status

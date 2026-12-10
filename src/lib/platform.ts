@@ -18,23 +18,6 @@ export const MODULES = [
 
 export type ModuleId = (typeof MODULES)[number]["id"];
 
-export type OrderStatus = "new" | "reviewing" | "accepted" | "declined";
-export type OrderMode = "listed" | "offer";
-
-export type Order = {
-  id: string;
-  factoryId: string;
-  factoryName: string;
-  productName: string;
-  quantity: number;
-  mode: OrderMode;
-  unitPrice: number;
-  buyerName: string;
-  phone: string;
-  note: string;
-  status: OrderStatus;
-};
-
 export type CampaignStatus = "planned" | "running" | "done";
 
 export type Campaign = {
@@ -100,7 +83,6 @@ export type Department = { id: string; name: string; duty: string };
 
 type PlatformState = {
   activeEmployeeId: string;
-  orders: Order[];
   campaigns: Campaign[];
   visits: Visit[];
   inspections: Inspection[];
@@ -110,8 +92,6 @@ type PlatformState = {
   departments: Department[];
   plans: Record<string, "free" | "subscribed">;
   setActiveEmployee: (id: string) => void;
-  addOrder: (order: Omit<Order, "id" | "status">) => void;
-  setOrderStatus: (id: string, status: OrderStatus) => void;
   addCampaign: (campaign: Omit<Campaign, "id" | "status">) => void;
   setCampaignStatus: (id: string, status: CampaignStatus) => void;
   addVisit: (visit: Omit<Visit, "id">) => void;
@@ -133,21 +113,6 @@ export const usePlatform = create<PlatformState>()(
   persist(
     (set) => ({
       activeEmployeeId: "owner",
-      orders: [
-        {
-          id: "o-seed",
-          factoryId: "kheir",
-          factoryName: "مصنع الخير للملابس",
-          productName: "تيشيرت قطن سادة",
-          quantity: 200,
-          mode: "listed",
-          unitPrice: 105,
-          buyerName: "أحمد منصور",
-          phone: "01011112222",
-          note: "لون أبيض وأسود، تسليم خلال 3 أسابيع.",
-          status: "new",
-        },
-      ],
       campaigns: [
         {
           id: "c-shubra",
@@ -217,12 +182,6 @@ export const usePlatform = create<PlatformState>()(
       ],
       plans: { kheir: "free", khawaga: "free", sayyad: "free", happy: "free" },
       setActiveEmployee: (id) => set({ activeEmployeeId: id }),
-      addOrder: (order) =>
-        set((state) => ({ orders: [{ ...order, id: nid("o"), status: "new" }, ...state.orders] })),
-      setOrderStatus: (id, status) =>
-        set((state) => ({
-          orders: state.orders.map((order) => (order.id === id ? { ...order, status } : order)),
-        })),
       addCampaign: (campaign) =>
         set((state) => ({
           campaigns: [{ ...campaign, id: nid("c"), status: "planned" }, ...state.campaigns],
@@ -280,13 +239,6 @@ export function canAccess(
   if (activeEmployeeId === "owner") return true;
   const employee = employees.find((item) => item.id === activeEmployeeId);
   return employee?.permissions.includes(moduleId as ModuleId) ?? false;
-}
-
-export function orderStatusLabel(status: OrderStatus) {
-  if (status === "new") return "جديد";
-  if (status === "reviewing") return "قيد المراجعة";
-  if (status === "accepted") return "مقبول";
-  return "مرفوض";
 }
 
 export function campaignStatusLabel(status: CampaignStatus) {
