@@ -28,6 +28,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-bg text-ink">
+      <div className="bg-accent px-4 py-1.5 text-center text-xs font-bold text-accent-fg">
+        نسخة تجريبية (Beta) — البيانات والطلبات هنا لأغراض الاختبار، ومش نهائية لحد ما تطلق المنصة رسميًا.
+      </div>
       <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 sm:py-3">
           <Link to="/" className="flex items-center gap-2">
