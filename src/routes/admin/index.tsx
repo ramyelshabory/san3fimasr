@@ -3,7 +3,8 @@ import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
 import { StatusBadge } from "@/components/status-badge";
 import { machineTotal, useFactoriesData } from "@/lib/factories";
-import { orderStatusLabel, usePlatform } from "@/lib/platform";
+import { orderStatusLabel, useOrdersData } from "@/lib/orders";
+import { usePlatform } from "@/lib/platform";
 
 export const Route = createFileRoute("/admin/")({
   component: AdminHome,
@@ -12,7 +13,7 @@ export const Route = createFileRoute("/admin/")({
 
 function AdminHome() {
   const { factories } = useFactoriesData(true);
-  const orders = usePlatform((state) => state.orders);
+  const { orders } = useOrdersData();
   const consultations = usePlatform((state) => state.consultations);
   const visits = usePlatform((state) => state.visits);
   const inspections = usePlatform((state) => state.inspections);

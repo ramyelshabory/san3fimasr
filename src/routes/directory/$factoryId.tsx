@@ -10,7 +10,7 @@ import {
   quoteForQuantity,
   useFactoriesData,
 } from "@/lib/factories";
-import { usePlatform } from "@/lib/platform";
+import { useCreateOrder } from "@/lib/orders";
 
 export const Route = createFileRoute("/directory/$factoryId")({
   component: PublicFactoryPage,
@@ -21,7 +21,7 @@ function PublicFactoryPage() {
   const { factoryId } = Route.useParams();
   const { factories } = useFactoriesData();
   const factory = factories.find((item) => item.id === factoryId);
-  const addOrder = usePlatform((state) => state.addOrder);
+  const createOrder = useCreateOrder();
   const [productId, setProductId] = useState(factory?.products[0]?.id ?? "");
   const [quantity, setQuantity] = useState(100);
   const [mode, setMode] = useState<"listed" | "offer">("listed");
@@ -30,6 +30,7 @@ function PublicFactoryPage() {
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
 
   const product = useMemo(
@@ -146,7 +147,9 @@ function PublicFactoryPage() {
               );
               return;
             }
-            addOrder({
+            setError("");
+            setSending(true);
+            createOrder({
               factoryId: factory.id,
               factoryName: factory.name,
               productName: product.name,
@@ -156,9 +159,10 @@ function PublicFactoryPage() {
               buyerName: buyerName.trim(),
               phone: phone.trim(),
               note: note.trim(),
-            });
-            setError("");
-            setSent(true);
+            })
+              .then(() => setSent(true))
+              .catch(() => setError("حصل خطأ في الإرسال، جرّب تاني."))
+              .finally(() => setSending(false));
           }}
         >
           <h2 className="text-lg font-bold">اطلب كمية أو قدّم عرضك</h2>
@@ -248,8 +252,12 @@ function PublicFactoryPage() {
           </label>
           {error ? <p className="text-sm font-semibold text-bad">{error}</p> : null}
           {sent ? <p className="text-sm font-semibold text-ok">الطلب اتبعت لفريق التشغيل.</p> : null}
-          <button type="submit" className="h-12 rounded-xl bg-primary font-bold text-primary-fg">
-            إرسال الطلب
+          <button
+            type="submit"
+            disabled={sending}
+            className="h-12 rounded-xl bg-primary font-bold text-primary-fg disabled:opacity-60"
+          >
+            {sending ? "جارِ الإرسال…" : "إرسال الطلب"}
           </button>
         </form>
       ) : null}
