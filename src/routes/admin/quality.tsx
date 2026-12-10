@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
-import { useFactories } from "@/lib/factories";
+import { useFactoriesData, useSetFactoryStatus } from "@/lib/factories";
 import { usePlatform, type InspectionResult } from "@/lib/platform";
 
 export const Route = createFileRoute("/admin/quality")({ component: QualityPage });
@@ -14,8 +14,8 @@ const results: { id: InspectionResult; label: string }[] = [
 ];
 
 function QualityPage() {
-  const factories = useFactories((state) => state.factories);
-  const updateFactory = useFactories((state) => state.updateFactory);
+  const { factories } = useFactoriesData(true);
+  const setFactoryStatus = useSetFactoryStatus();
   const inspections = usePlatform((state) => state.inspections);
   const addInspection = usePlatform((state) => state.addInspection);
   const [factoryId, setFactoryId] = useState(factories[0]?.id ?? "");
@@ -41,11 +41,8 @@ function QualityPage() {
               result,
               note,
             });
-            if (result === "pass") {
-              const code = factory.qualityCode || `SM-2026-${String(40 + factories.length).padStart(3, "0")}`;
-              updateFactory(factory.id, { qualityCode: code, status: "approved" });
-            }
-            if (result === "fail") updateFactory(factory.id, { status: "rejected" });
+            if (result === "pass") void setFactoryStatus(factory.id, "approved");
+            if (result === "fail") void setFactoryStatus(factory.id, "rejected");
             setNote("");
           }}
         >

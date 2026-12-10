@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { SiteShell } from "@/components/site-shell";
 import { shareFactory, WhatsAppButton } from "@/components/whatsapp-share";
-import { lowestPrice, machineTotal, money, useFactories } from "@/lib/factories";
+import { lowestPrice, machineTotal, money, useFactoriesData } from "@/lib/factories";
 
 export const Route = createFileRoute("/")({
   component: HomePage,
@@ -130,9 +130,8 @@ function HomePage() {
 }
 
 function SectionPicker() {
-  const factories = useFactories((state) => state.factories);
-  const sections = useFactories((state) => state.sections);
-  const approved = factories.filter((factory) => factory.status === "approved");
+  const { factories, sections } = useFactoriesData();
+  const approved = factories;
   const initial =
     sections.find((section) => approved.some((factory) => factory.sectionId === section.id))?.id ??
     sections[0]?.id ??

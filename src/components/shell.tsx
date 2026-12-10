@@ -20,7 +20,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AccountSlot } from "@/components/account-slot";
 import { SiteShell } from "@/components/site-shell";
-import { factoryMatches, useFactories, useFactorySearch } from "@/lib/factories";
+import { factoryMatches, useFactoriesData, useFactorySearch } from "@/lib/factories";
 import { useOperations } from "@/lib/operations";
 import { canAccess, MODULES, usePlatform, type ModuleId } from "@/lib/platform";
 import { useAdminAccess } from "@/lib/use-role";
@@ -49,7 +49,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const access = useAdminAccess();
 
   useEffect(() => {
-    void useFactories.persist.rehydrate();
     void useOperations.persist.rehydrate();
     void usePlatform.persist.rehydrate();
   }, []);
@@ -175,7 +174,7 @@ function RoleSelect({
 }
 
 function FactorySearch() {
-  const factories = useFactories((state) => state.factories);
+  const { factories, sections } = useFactoriesData(true);
   const query = useFactorySearch((state) => state.q);
   const setQuery = useFactorySearch((state) => state.setQ);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -185,8 +184,8 @@ function FactorySearch() {
   const onList = pathname === "/factories" || pathname === "/factories/";
 
   const matches = useMemo(
-    () => factories.filter((factory) => factoryMatches(factory, query)).slice(0, 6),
-    [factories, query],
+    () => factories.filter((factory) => factoryMatches(factory, query, sections)).slice(0, 6),
+    [factories, query, sections],
   );
 
   useEffect(() => {

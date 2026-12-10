@@ -8,7 +8,7 @@ import {
   minimumQuantity,
   money,
   quoteForQuantity,
-  useFactories,
+  useFactoriesData,
 } from "@/lib/factories";
 import { usePlatform } from "@/lib/platform";
 
@@ -19,7 +19,8 @@ export const Route = createFileRoute("/directory/$factoryId")({
 
 function PublicFactoryPage() {
   const { factoryId } = Route.useParams();
-  const factory = useFactories((state) => state.factories.find((item) => item.id === factoryId));
+  const { factories } = useFactoriesData();
+  const factory = factories.find((item) => item.id === factoryId);
   const addOrder = usePlatform((state) => state.addOrder);
   const [productId, setProductId] = useState(factory?.products[0]?.id ?? "");
   const [quantity, setQuantity] = useState(100);

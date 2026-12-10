@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
-import { useFactories } from "@/lib/factories";
+import { useFactoriesData } from "@/lib/factories";
 import { usePlatform } from "@/lib/platform";
 
 export const Route = createFileRoute("/admin/accounts")({ component: AccountsPage });
 
 function AccountsPage() {
-  const factories = useFactories((state) => state.factories);
+  const { factories } = useFactoriesData(true);
   const plans = usePlatform((state) => state.plans);
   const setPlan = usePlatform((state) => state.setPlan);
 

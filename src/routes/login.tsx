@@ -5,7 +5,7 @@ import { confirmPasswordReset, requestPasswordReset } from "@/lib/account.functi
 import { parseAccountId } from "@/lib/account-id";
 import { authClient, signIn } from "@/lib/auth/client";
 import { AccountSlot } from "@/components/account-slot";
-import { useFactories } from "@/lib/factories";
+import { useCreateFactory, useFactoriesData } from "@/lib/factories";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
 
 export const Route = createFileRoute("/login")({
@@ -16,8 +16,8 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const { user, isPending } = useCurrentUserState();
   const navigate = useNavigate();
-  const sections = useFactories((state) => state.sections);
-  const addFactory = useFactories((state) => state.addFactory);
+  const { sections } = useFactoriesData();
+  const createFactory = useCreateFactory();
   const [mode, setMode] = useState<"register" | "signin" | "reset">("register");
   const [accountKind, setAccountKind] = useState<"buyer" | "factory">("buyer");
   const [name, setName] = useState("");
@@ -139,7 +139,7 @@ function LoginPage() {
       return;
     }
     if (mode === "register" && accountKind === "factory" && result.data?.user.id) {
-      addFactory({
+      await createFactory({
         name: factoryName.trim(),
         sectionId,
         area: area.trim(),
@@ -148,7 +148,6 @@ function LoginPage() {
         dailyCapacity: capacity,
         machines: [{ type: "خط إنتاج", count: machines }],
         notes: notes.trim(),
-        ownerUserId: result.data.user.id,
       });
     }
     void navigate({ to: mode === "register" && accountKind === "factory" ? "/profile" : "/" });

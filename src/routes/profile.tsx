@@ -6,7 +6,7 @@ import { accountLabel } from "@/lib/account-id";
 import { authClient } from "@/lib/auth/client";
 import { RedirectToSignIn } from "@/lib/auth/gates";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
-import { sectionName, useFactories } from "@/lib/factories";
+import { sectionName, useMyFactoriesData, useUpdateFactory } from "@/lib/factories";
 
 export const Route = createFileRoute("/profile")({
   component: ProfilePage,
@@ -15,10 +15,9 @@ export const Route = createFileRoute("/profile")({
 
 function ProfilePage() {
   const { user, isPending } = useCurrentUserState();
-  const factories = useFactories((state) => state.factories);
-  const sections = useFactories((state) => state.sections);
-  const updateFactory = useFactories((state) => state.updateFactory);
-  const mine = factories.filter((factory) => factory.ownerUserId && factory.ownerUserId === user?.id);
+  const canLoadMine = Boolean(user && !user.isDevFallback);
+  const { factories: mine, sections } = useMyFactoriesData(canLoadMine);
+  const updateFactory = useUpdateFactory();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [message, setMessage] = useState("");

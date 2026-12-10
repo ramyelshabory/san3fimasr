@@ -8,7 +8,18 @@ import {
   MACHINE_TYPES,
   SPECIALTIES,
   machineTotal,
-  useFactories,
+  useAddMachine,
+  useAddProduct,
+  useAddTier,
+  useFactoriesData,
+  useRemoveMachine,
+  useRemoveProduct,
+  useRemoveTier,
+  useSetFactoryStatus,
+  useUpdateFactory,
+  useUpdateMachine,
+  useUpdateProduct,
+  useUpdateTier,
 } from "@/lib/factories";
 
 export const Route = createFileRoute("/factories/$factoryId")({
@@ -24,8 +35,9 @@ const tabs = [
 
 function FactoryPage() {
   const { factoryId } = Route.useParams();
-  const factory = useFactories((state) => state.factories.find((item) => item.id === factoryId));
-  const setStatus = useFactories((state) => state.setStatus);
+  const { factories } = useFactoriesData(true);
+  const factory = factories.find((item) => item.id === factoryId);
+  const setStatus = useSetFactoryStatus();
   const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("profile");
 
   if (!factory) {
@@ -165,9 +177,9 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 function ProfileTab({ factoryId }: { factoryId: string }) {
-  const factory = useFactories((state) => state.factories.find((item) => item.id === factoryId)!);
-  const updateFactory = useFactories((state) => state.updateFactory);
-  const sections = useFactories((state) => state.sections);
+  const { factories, sections } = useFactoriesData(true);
+  const factory = factories.find((item) => item.id === factoryId)!;
+  const updateFactory = useUpdateFactory();
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
@@ -211,7 +223,7 @@ function ProfileTab({ factoryId }: { factoryId: string }) {
       setError("اسم المصنع مطلوب.");
       return;
     }
-    updateFactory(factory.id, {
+    void updateFactory(factory.id, {
       ...draft,
       name: draft.name.trim(),
       dailyCapacity: Number(draft.dailyCapacity) || 0,
@@ -396,10 +408,11 @@ function ProfileTab({ factoryId }: { factoryId: string }) {
 }
 
 function MachinesTab({ factoryId }: { factoryId: string }) {
-  const factory = useFactories((state) => state.factories.find((item) => item.id === factoryId)!);
-  const addMachine = useFactories((state) => state.addMachine);
-  const updateMachine = useFactories((state) => state.updateMachine);
-  const removeMachine = useFactories((state) => state.removeMachine);
+  const { factories } = useFactoriesData(true);
+  const factory = factories.find((item) => item.id === factoryId)!;
+  const addMachine = useAddMachine();
+  const updateMachine = useUpdateMachine();
+  const removeMachine = useRemoveMachine();
 
   return (
     <section className="rounded-card border border-line bg-surface p-4 md:p-6">
@@ -407,7 +420,7 @@ function MachinesTab({ factoryId }: { factoryId: string }) {
         <h2 className="font-bold">أنواع المكن</h2>
         <button
           type="button"
-          onClick={() => addMachine(factory.id)}
+          onClick={() => void addMachine(factory.id)}
           className="inline-flex h-10 items-center gap-1 rounded-xl bg-primary px-3 text-sm font-bold text-primary-fg"
         >
           <Plus className="size-4" />
@@ -415,11 +428,11 @@ function MachinesTab({ factoryId }: { factoryId: string }) {
         </button>
       </div>
       <div className="mt-3 grid gap-3">
-        {factory.machines.map((machine, index) => (
-          <div key={`${machine.type}-${index}`} className="grid grid-cols-[1fr_7rem_auto] gap-2">
+        {factory.machines.map((machine) => (
+          <div key={machine.id} className="grid grid-cols-[1fr_7rem_auto] gap-2">
             <select
               value={machine.type}
-              onChange={(event) => updateMachine(factory.id, index, { type: event.target.value })}
+              onChange={(event) => void updateMachine(machine.id, { type: event.target.value })}
               className="field"
             >
               {MACHINE_TYPES.map((type) => (
@@ -431,14 +444,14 @@ function MachinesTab({ factoryId }: { factoryId: string }) {
               min={0}
               value={machine.count}
               onChange={(event) =>
-                updateMachine(factory.id, index, { count: Number(event.target.value) || 0 })
+                void updateMachine(machine.id, { count: Number(event.target.value) || 0 })
               }
               className="field"
               aria-label="العدد"
             />
             <button
               type="button"
-              onClick={() => removeMachine(factory.id, index)}
+              onClick={() => void removeMachine(machine.id)}
               className="grid size-11 place-items-center rounded-xl border border-line text-bad"
               aria-label="حذف الماكينة"
             >
@@ -455,20 +468,21 @@ function MachinesTab({ factoryId }: { factoryId: string }) {
 }
 
 function ProductsTab({ factoryId }: { factoryId: string }) {
-  const factory = useFactories((state) => state.factories.find((item) => item.id === factoryId)!);
-  const addProduct = useFactories((state) => state.addProduct);
-  const updateProduct = useFactories((state) => state.updateProduct);
-  const removeProduct = useFactories((state) => state.removeProduct);
-  const addTier = useFactories((state) => state.addTier);
-  const updateTier = useFactories((state) => state.updateTier);
-  const removeTier = useFactories((state) => state.removeTier);
+  const { factories } = useFactoriesData(true);
+  const factory = factories.find((item) => item.id === factoryId)!;
+  const addProduct = useAddProduct();
+  const updateProduct = useUpdateProduct();
+  const removeProduct = useRemoveProduct();
+  const addTier = useAddTier();
+  const updateTier = useUpdateTier();
+  const removeTier = useRemoveTier();
 
   return (
     <section className="grid gap-4">
       <div className="flex justify-end">
         <button
           type="button"
-          onClick={() => addProduct(factory.id)}
+          onClick={() => void addProduct(factory.id)}
           className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-4 font-bold text-primary-fg"
         >
           <Plus className="size-4" />
@@ -488,14 +502,14 @@ function ProductsTab({ factoryId }: { factoryId: string }) {
               <input
                 value={product.name}
                 onChange={(event) =>
-                  updateProduct(factory.id, product.id, { name: event.target.value })
+                  void updateProduct(product.id, { name: event.target.value })
                 }
                 className="field md:col-span-2"
                 aria-label="اسم المنتج"
               />
               <button
                 type="button"
-                onClick={() => removeProduct(factory.id, product.id)}
+                onClick={() => void removeProduct(product.id)}
                 className="h-11 rounded-xl border border-line text-sm font-bold text-bad"
               >
                 حذف المنتج
@@ -503,7 +517,7 @@ function ProductsTab({ factoryId }: { factoryId: string }) {
               <input
                 value={product.category}
                 onChange={(event) =>
-                  updateProduct(factory.id, product.id, { category: event.target.value })
+                  void updateProduct(product.id, { category: event.target.value })
                 }
                 className="field"
                 aria-label="التصنيف"
@@ -511,7 +525,7 @@ function ProductsTab({ factoryId }: { factoryId: string }) {
               <input
                 value={product.fabric}
                 onChange={(event) =>
-                  updateProduct(factory.id, product.id, { fabric: event.target.value })
+                  void updateProduct(product.id, { fabric: event.target.value })
                 }
                 className="field md:col-span-2"
                 aria-label="الخامة"
@@ -523,7 +537,7 @@ function ProductsTab({ factoryId }: { factoryId: string }) {
               <h3 className="text-sm font-bold">جدول الأسعار</h3>
               <button
                 type="button"
-                onClick={() => addTier(factory.id, product.id)}
+                onClick={() => void addTier(product.id)}
                 className="text-sm font-bold text-primary"
               >
                 + شريحة
@@ -536,14 +550,14 @@ function ProductsTab({ factoryId }: { factoryId: string }) {
               <span />
             </div>
             <div className="mt-2 grid gap-2">
-              {product.tiers.map((tier, index) => (
-                <div key={index} className="grid grid-cols-2 gap-2 md:grid-cols-[1fr_1fr_1fr_auto]">
+              {product.tiers.map((tier) => (
+                <div key={tier.id} className="grid grid-cols-2 gap-2 md:grid-cols-[1fr_1fr_1fr_auto]">
                   <input
                     type="number"
                     min={1}
                     value={tier.min}
                     onChange={(event) =>
-                      updateTier(factory.id, product.id, index, {
+                      void updateTier(tier.id, {
                         min: Number(event.target.value) || 0,
                       })
                     }
@@ -556,7 +570,7 @@ function ProductsTab({ factoryId }: { factoryId: string }) {
                     value={tier.max ?? ""}
                     placeholder="فأكثر"
                     onChange={(event) =>
-                      updateTier(factory.id, product.id, index, {
+                      void updateTier(tier.id, {
                         max: event.target.value === "" ? null : Number(event.target.value),
                       })
                     }
@@ -568,7 +582,7 @@ function ProductsTab({ factoryId }: { factoryId: string }) {
                     min={0}
                     value={tier.price}
                     onChange={(event) =>
-                      updateTier(factory.id, product.id, index, {
+                      void updateTier(tier.id, {
                         price: Number(event.target.value) || 0,
                       })
                     }
@@ -577,7 +591,7 @@ function ProductsTab({ factoryId }: { factoryId: string }) {
                   />
                   <button
                     type="button"
-                    onClick={() => removeTier(factory.id, product.id, index)}
+                    onClick={() => void removeTier(tier.id)}
                     className="grid size-11 place-items-center rounded-xl border border-line text-bad"
                     aria-label="حذف الشريحة"
                   >

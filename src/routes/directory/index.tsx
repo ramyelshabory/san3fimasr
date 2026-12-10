@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { SiteShell } from "@/components/site-shell";
 import { shareFactory, WhatsAppButton } from "@/components/whatsapp-share";
-import { lowestPrice, machineTotal, money, sectionName, useFactories } from "@/lib/factories";
+import { lowestPrice, machineTotal, money, sectionName, useFactoriesData } from "@/lib/factories";
 
 type DirectorySearch = { q: string; section: string };
 
@@ -26,15 +26,13 @@ export const Route = createFileRoute("/directory/")({
 function DirectoryPage() {
   const { q, section } = Route.useSearch();
   const navigate = useNavigate();
-  const factories = useFactories((state) => state.factories);
-  const sections = useFactories((state) => state.sections);
+  const { factories, sections } = useFactoriesData();
   const [query, setQuery] = useState(q);
   const sectionId = section || "الكل";
 
   const results = useMemo(() => {
     const needle = query.trim();
     return factories.filter((factory) => {
-      if (factory.status !== "approved") return false;
       if (sectionId !== "الكل" && factory.sectionId !== sectionId) return false;
       if (!needle) return true;
       return `${factory.name} ${factory.area} ${factory.specialties.join(" ")} ${factory.products

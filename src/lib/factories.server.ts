@@ -130,10 +130,16 @@ function assemble(factoryRows: FactoryRow[], machineRows: MachineRow[], productR
   }));
 }
 
-async function loadAll(where: string): Promise<{ sections: Section[]; factories: Factory[] }> {
+async function loadAll(
+  where: string,
+  params: unknown[] = [],
+): Promise<{ sections: Section[]; factories: Factory[] }> {
   const sql = await getSql();
   const sections = await sql<Section & { id: string }>`select id, name, blurb from section order by sort_order`;
-  const factoryRows = await sql.query<FactoryRow>(`select * from factory ${where} order by created_at desc`);
+  const factoryRows = await sql.query<FactoryRow>(
+    `select * from factory ${where} order by created_at desc`,
+    params,
+  );
   const ids = factoryRows.map((f) => f.id);
   if (ids.length === 0) return { sections, factories: [] };
   const machineRows = await sql<MachineRow>`select * from machine where factory_id = any(${ids}) order by sort_order`;
@@ -156,6 +162,18 @@ export const listFactoriesAdmin = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     await requireAdmin(context.userId);
     return loadAll("");
+  });
+
+/**
+ * A signed-in factory owner's own factories, regardless of status — so a
+ * still-`pending` or `rejected` factory stays visible/editable to its
+ * owner on their profile page even though the public list hides it.
+ * No admin role required: scoped to `owner_user_id = context.userId` only.
+ */
+export const listFactoriesMine = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    return loadAll("where owner_user_id = $1", [context.userId]);
   });
 
 const sectionInput = z.object({ name: z.string().min(1) });
@@ -242,6 +260,7 @@ const factoryPatch = z.object({
     phone: z.string().optional(),
     dailyCapacity: z.number().optional(),
     notes: z.string().optional(),
+    qualityCode: z.string().optional(),
     specialties: z.array(z.string()).optional(),
   }),
 });
@@ -261,6 +280,7 @@ export const updateFactory = createServerFn({ method: "POST" })
         phone = coalesce(${p.phone ?? null}, phone),
         daily_capacity = coalesce(${p.dailyCapacity ?? null}, daily_capacity),
         notes = coalesce(${p.notes ?? null}, notes),
+        quality_code = coalesce(${p.qualityCode ?? null}, quality_code),
         specialties = coalesce(${p.specialties ? JSON.stringify(p.specialties) : null}::jsonb, specialties),
         updated_at = now()
       where id = ${data.id}`;
