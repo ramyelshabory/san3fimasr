@@ -15,6 +15,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
+import { logAudit, requireAdmin } from "@/lib/rbac";
 
 export type FactoryStatus = "pending" | "approved" | "rejected" | "suspended";
 
@@ -47,17 +48,6 @@ export type Factory = {
   notes: string;
 };
 export type Section = { id: string; name: string; blurb: string };
-
-/** Throws 403 unless the authenticated caller has the `admin` role. */
-async function requireAdmin(userId: string): Promise<void> {
-  const sql = await getSql();
-  const rows = await sql<{ role: string }>`select role from app_role where user_id = ${userId}`;
-  if (rows[0]?.role !== "admin") {
-    const err = new Error("Forbidden") as Error & { status: number };
-    err.status = 403;
-    throw err;
-  }
-}
 
 function nid(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -247,6 +237,13 @@ export const setFactoryStatus = createServerFn({ method: "POST" })
       qualityCode = `SM-2026-${String(Number(countRows[0]?.count ?? 0) + 10).padStart(3, "0")}`;
     }
     await sql`update factory set status = ${data.status}, quality_code = ${qualityCode}, updated_at = now() where id = ${data.id}`;
+    void logAudit({
+      actorUserId: context.userId,
+      action: "factory.set_status",
+      entityType: "factory",
+      entityId: data.id,
+      detail: { status: data.status, qualityCode },
+    });
     return { ok: true };
   });
 
@@ -400,6 +397,15 @@ export const updateTier = createServerFn({ method: "POST" })
     const maxQty = p.max !== undefined ? p.max : current[0].max_qty;
     const price = p.price ?? Number(current[0].price);
     await sql`update price_tier set min_qty = ${minQty}, max_qty = ${maxQty}, price = ${price} where id = ${data.id}`;
+    if (p.price !== undefined && p.price !== Number(current[0].price)) {
+      void logAudit({
+        actorUserId: context.userId,
+        action: "price_tier.update_price",
+        entityType: "price_tier",
+        entityId: data.id,
+        detail: { from: Number(current[0].price), to: p.price },
+      });
+    }
     return { ok: true };
   });
 

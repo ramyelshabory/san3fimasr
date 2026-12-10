@@ -17,7 +17,7 @@ import {
   updateMachine as updateMachineFn,
   updateProduct as updateProductFn,
   updateTier as updateTierFn,
-} from "@/lib/factories.server";
+} from "@/lib/factories.functions";
 import type {
   Factory,
   FactoryStatus,
@@ -25,7 +25,7 @@ import type {
   PriceTier,
   Product,
   Section,
-} from "@/lib/factories.server";
+} from "@/lib/factories.functions";
 
 export type { Factory, FactoryStatus, Machine, PriceTier, Product, Section };
 

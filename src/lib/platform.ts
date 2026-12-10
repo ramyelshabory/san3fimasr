@@ -35,14 +35,6 @@ export type Order = {
   status: OrderStatus;
 };
 
-export type Employee = {
-  id: string;
-  name: string;
-  role: string;
-  phone: string;
-  permissions: ModuleId[];
-};
-
 export type CampaignStatus = "planned" | "running" | "done";
 
 export type Campaign = {
@@ -109,7 +101,6 @@ export type Department = { id: string; name: string; duty: string };
 type PlatformState = {
   activeEmployeeId: string;
   orders: Order[];
-  employees: Employee[];
   campaigns: Campaign[];
   visits: Visit[];
   inspections: Inspection[];
@@ -121,9 +112,6 @@ type PlatformState = {
   setActiveEmployee: (id: string) => void;
   addOrder: (order: Omit<Order, "id" | "status">) => void;
   setOrderStatus: (id: string, status: OrderStatus) => void;
-  addEmployee: (employee: Omit<Employee, "id">) => void;
-  togglePermission: (id: string, moduleId: ModuleId) => void;
-  removeEmployee: (id: string) => void;
   addCampaign: (campaign: Omit<Campaign, "id" | "status">) => void;
   setCampaignStatus: (id: string, status: CampaignStatus) => void;
   addVisit: (visit: Omit<Visit, "id">) => void;
@@ -158,29 +146,6 @@ export const usePlatform = create<PlatformState>()(
           phone: "01011112222",
           note: "لون أبيض وأسود، تسليم خلال 3 أسابيع.",
           status: "new",
-        },
-      ],
-      employees: [
-        {
-          id: "e-market",
-          name: "سارة فهمي",
-          role: "تسويق ميداني",
-          phone: "01020000001",
-          permissions: ["factories", "field", "campaigns"],
-        },
-        {
-          id: "e-quality",
-          name: "محمود عادل",
-          role: "رقابة جودة",
-          phone: "01020000002",
-          permissions: ["factories", "quality"],
-        },
-        {
-          id: "e-consult",
-          name: "ليلى حسن",
-          role: "استشارات",
-          phone: "01020000003",
-          permissions: ["consultations", "products", "projects"],
         },
       ],
       campaigns: [
@@ -257,26 +222,6 @@ export const usePlatform = create<PlatformState>()(
       setOrderStatus: (id, status) =>
         set((state) => ({
           orders: state.orders.map((order) => (order.id === id ? { ...order, status } : order)),
-        })),
-      addEmployee: (employee) =>
-        set((state) => ({ employees: [{ ...employee, id: nid("e") }, ...state.employees] })),
-      togglePermission: (id, moduleId) =>
-        set((state) => ({
-          employees: state.employees.map((employee) => {
-            if (employee.id !== id) return employee;
-            const has = employee.permissions.includes(moduleId);
-            return {
-              ...employee,
-              permissions: has
-                ? employee.permissions.filter((item) => item !== moduleId)
-                : [...employee.permissions, moduleId],
-            };
-          }),
-        })),
-      removeEmployee: (id) =>
-        set((state) => ({
-          employees: state.employees.filter((employee) => employee.id !== id),
-          activeEmployeeId: state.activeEmployeeId === id ? "owner" : state.activeEmployeeId,
         })),
       addCampaign: (campaign) =>
         set((state) => ({

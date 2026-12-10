@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ConsultRouteImport } from './routes/consult'
+import { Route as FactoriesRouteImport } from './routes/factories'
 import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProfileRouteImport } from './routes/profile'
@@ -36,9 +38,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ConsultRoute = ConsultRouteImport.update({
   id: '/consult',
   path: '/consult',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FactoriesRoute = FactoriesRouteImport.update({
+  id: '/factories',
+  path: '/factories',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GalleryRoute = GalleryRouteImport.update({
@@ -57,59 +69,59 @@ const ProfileRoute = ProfileRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
-  id: '/admin/',
-  path: '/admin/',
-  getParentRoute: () => rootRouteImport,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminAccountsRoute = AdminAccountsRouteImport.update({
-  id: '/admin/accounts',
-  path: '/admin/accounts',
-  getParentRoute: () => rootRouteImport,
+  id: '/accounts',
+  path: '/accounts',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminCampaignsRoute = AdminCampaignsRouteImport.update({
-  id: '/admin/campaigns',
-  path: '/admin/campaigns',
-  getParentRoute: () => rootRouteImport,
+  id: '/campaigns',
+  path: '/campaigns',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminConsultationsRoute = AdminConsultationsRouteImport.update({
-  id: '/admin/consultations',
-  path: '/admin/consultations',
-  getParentRoute: () => rootRouteImport,
+  id: '/consultations',
+  path: '/consultations',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminDepartmentsRoute = AdminDepartmentsRouteImport.update({
-  id: '/admin/departments',
-  path: '/admin/departments',
-  getParentRoute: () => rootRouteImport,
+  id: '/departments',
+  path: '/departments',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminEmployeesRoute = AdminEmployeesRouteImport.update({
-  id: '/admin/employees',
-  path: '/admin/employees',
-  getParentRoute: () => rootRouteImport,
+  id: '/employees',
+  path: '/employees',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminFieldRoute = AdminFieldRouteImport.update({
-  id: '/admin/field',
-  path: '/admin/field',
-  getParentRoute: () => rootRouteImport,
+  id: '/field',
+  path: '/field',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminOrdersRoute = AdminOrdersRouteImport.update({
-  id: '/admin/orders',
-  path: '/admin/orders',
-  getParentRoute: () => rootRouteImport,
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminProductsRoute = AdminProductsRouteImport.update({
-  id: '/admin/products',
-  path: '/admin/products',
-  getParentRoute: () => rootRouteImport,
+  id: '/products',
+  path: '/products',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminProjectsRoute = AdminProjectsRouteImport.update({
-  id: '/admin/projects',
-  path: '/admin/projects',
-  getParentRoute: () => rootRouteImport,
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => AdminRoute,
 } as any)
 const AdminQualityRoute = AdminQualityRouteImport.update({
-  id: '/admin/quality',
-  path: '/admin/quality',
-  getParentRoute: () => rootRouteImport,
+  id: '/quality',
+  path: '/quality',
+  getParentRoute: () => AdminRoute,
 } as any)
 const DirectoryIndexRoute = DirectoryIndexRouteImport.update({
   id: '/directory/',
@@ -122,14 +134,14 @@ const DirectoryFactoryIdRoute = DirectoryFactoryIdRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const FactoriesIndexRoute = FactoriesIndexRouteImport.update({
-  id: '/factories/',
-  path: '/factories/',
-  getParentRoute: () => rootRouteImport,
+  id: '/',
+  path: '/',
+  getParentRoute: () => FactoriesRoute,
 } as any)
 const FactoriesFactoryIdRoute = FactoriesFactoryIdRouteImport.update({
-  id: '/factories/$factoryId',
-  path: '/factories/$factoryId',
-  getParentRoute: () => rootRouteImport,
+  id: '/$factoryId',
+  path: '/$factoryId',
+  getParentRoute: () => FactoriesRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
@@ -139,7 +151,9 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/consult': typeof ConsultRoute
+  '/factories': typeof FactoriesRouteWithChildren
   '/gallery': typeof GalleryRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
@@ -186,7 +200,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteWithChildren
   '/consult': typeof ConsultRoute
+  '/factories': typeof FactoriesRouteWithChildren
   '/gallery': typeof GalleryRoute
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
@@ -211,7 +227,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/consult'
+    | '/factories'
     | '/gallery'
     | '/login'
     | '/profile'
@@ -257,7 +275,9 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/consult'
+    | '/factories'
     | '/gallery'
     | '/login'
     | '/profile'
@@ -281,25 +301,14 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRouteWithChildren
   ConsultRoute: typeof ConsultRoute
+  FactoriesRoute: typeof FactoriesRouteWithChildren
   GalleryRoute: typeof GalleryRoute
   LoginRoute: typeof LoginRoute
   ProfileRoute: typeof ProfileRoute
-  AdminAccountsRoute: typeof AdminAccountsRoute
-  AdminCampaignsRoute: typeof AdminCampaignsRoute
-  AdminConsultationsRoute: typeof AdminConsultationsRoute
-  AdminDepartmentsRoute: typeof AdminDepartmentsRoute
-  AdminEmployeesRoute: typeof AdminEmployeesRoute
-  AdminFieldRoute: typeof AdminFieldRoute
-  AdminOrdersRoute: typeof AdminOrdersRoute
-  AdminProductsRoute: typeof AdminProductsRoute
-  AdminProjectsRoute: typeof AdminProjectsRoute
-  AdminQualityRoute: typeof AdminQualityRoute
   DirectoryFactoryIdRoute: typeof DirectoryFactoryIdRoute
-  FactoriesFactoryIdRoute: typeof FactoriesFactoryIdRoute
-  AdminIndexRoute: typeof AdminIndexRoute
   DirectoryIndexRoute: typeof DirectoryIndexRoute
-  FactoriesIndexRoute: typeof FactoriesIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -312,11 +321,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/consult': {
       id: '/consult'
       path: '/consult'
       fullPath: '/consult'
       preLoaderRoute: typeof ConsultRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/factories': {
+      id: '/factories'
+      path: '/factories'
+      fullPath: '/factories'
+      preLoaderRoute: typeof FactoriesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/gallery': {
@@ -342,80 +365,80 @@ declare module '@tanstack/react-router' {
     }
     '/admin/': {
       id: '/admin/'
-      path: '/admin'
+      path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/accounts': {
       id: '/admin/accounts'
-      path: '/admin/accounts'
+      path: '/accounts'
       fullPath: '/admin/accounts'
       preLoaderRoute: typeof AdminAccountsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/campaigns': {
       id: '/admin/campaigns'
-      path: '/admin/campaigns'
+      path: '/campaigns'
       fullPath: '/admin/campaigns'
       preLoaderRoute: typeof AdminCampaignsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/consultations': {
       id: '/admin/consultations'
-      path: '/admin/consultations'
+      path: '/consultations'
       fullPath: '/admin/consultations'
       preLoaderRoute: typeof AdminConsultationsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/departments': {
       id: '/admin/departments'
-      path: '/admin/departments'
+      path: '/departments'
       fullPath: '/admin/departments'
       preLoaderRoute: typeof AdminDepartmentsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/employees': {
       id: '/admin/employees'
-      path: '/admin/employees'
+      path: '/employees'
       fullPath: '/admin/employees'
       preLoaderRoute: typeof AdminEmployeesRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/field': {
       id: '/admin/field'
-      path: '/admin/field'
+      path: '/field'
       fullPath: '/admin/field'
       preLoaderRoute: typeof AdminFieldRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/orders': {
       id: '/admin/orders'
-      path: '/admin/orders'
+      path: '/orders'
       fullPath: '/admin/orders'
       preLoaderRoute: typeof AdminOrdersRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/products': {
       id: '/admin/products'
-      path: '/admin/products'
+      path: '/products'
       fullPath: '/admin/products'
       preLoaderRoute: typeof AdminProductsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/projects': {
       id: '/admin/projects'
-      path: '/admin/projects'
+      path: '/projects'
       fullPath: '/admin/projects'
       preLoaderRoute: typeof AdminProjectsRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/admin/quality': {
       id: '/admin/quality'
-      path: '/admin/quality'
+      path: '/quality'
       fullPath: '/admin/quality'
       preLoaderRoute: typeof AdminQualityRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof AdminRoute
     }
     '/directory/': {
       id: '/directory/'
@@ -433,17 +456,17 @@ declare module '@tanstack/react-router' {
     }
     '/factories/': {
       id: '/factories/'
-      path: '/factories'
+      path: '/'
       fullPath: '/factories/'
       preLoaderRoute: typeof FactoriesIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof FactoriesRoute
     }
     '/factories/$factoryId': {
       id: '/factories/$factoryId'
-      path: '/factories/$factoryId'
+      path: '/$factoryId'
       fullPath: '/factories/$factoryId'
       preLoaderRoute: typeof FactoriesFactoryIdRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof FactoriesRoute
     }
     '/api/auth/$': {
       id: '/api/auth/$'
@@ -455,12 +478,21 @@ declare module '@tanstack/react-router' {
   }
 }
 
-const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  ConsultRoute: ConsultRoute,
-  GalleryRoute: GalleryRoute,
-  LoginRoute: LoginRoute,
-  ProfileRoute: ProfileRoute,
+interface AdminRouteChildren {
+  AdminAccountsRoute: typeof AdminAccountsRoute
+  AdminCampaignsRoute: typeof AdminCampaignsRoute
+  AdminConsultationsRoute: typeof AdminConsultationsRoute
+  AdminDepartmentsRoute: typeof AdminDepartmentsRoute
+  AdminEmployeesRoute: typeof AdminEmployeesRoute
+  AdminFieldRoute: typeof AdminFieldRoute
+  AdminOrdersRoute: typeof AdminOrdersRoute
+  AdminProductsRoute: typeof AdminProductsRoute
+  AdminProjectsRoute: typeof AdminProjectsRoute
+  AdminQualityRoute: typeof AdminQualityRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
   AdminAccountsRoute: AdminAccountsRoute,
   AdminCampaignsRoute: AdminCampaignsRoute,
   AdminConsultationsRoute: AdminConsultationsRoute,
@@ -471,11 +503,35 @@ const rootRouteChildren: RootRouteChildren = {
   AdminProductsRoute: AdminProductsRoute,
   AdminProjectsRoute: AdminProjectsRoute,
   AdminQualityRoute: AdminQualityRoute,
-  DirectoryFactoryIdRoute: DirectoryFactoryIdRoute,
-  FactoriesFactoryIdRoute: FactoriesFactoryIdRoute,
   AdminIndexRoute: AdminIndexRoute,
-  DirectoryIndexRoute: DirectoryIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
+interface FactoriesRouteChildren {
+  FactoriesFactoryIdRoute: typeof FactoriesFactoryIdRoute
+  FactoriesIndexRoute: typeof FactoriesIndexRoute
+}
+
+const FactoriesRouteChildren: FactoriesRouteChildren = {
+  FactoriesFactoryIdRoute: FactoriesFactoryIdRoute,
   FactoriesIndexRoute: FactoriesIndexRoute,
+}
+
+const FactoriesRouteWithChildren = FactoriesRoute._addFileChildren(
+  FactoriesRouteChildren,
+)
+
+const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
+  AdminRoute: AdminRouteWithChildren,
+  ConsultRoute: ConsultRoute,
+  FactoriesRoute: FactoriesRouteWithChildren,
+  GalleryRoute: GalleryRoute,
+  LoginRoute: LoginRoute,
+  ProfileRoute: ProfileRoute,
+  DirectoryFactoryIdRoute: DirectoryFactoryIdRoute,
+  DirectoryIndexRoute: DirectoryIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
