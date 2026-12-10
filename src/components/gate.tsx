@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
+import { useEmployeesData } from "@/lib/employees";
 import { canAccess, usePlatform, type ModuleId } from "@/lib/platform";
 
 export function Gate({ moduleId, children }: { moduleId: ModuleId; children: ReactNode }) {
-  const employees = usePlatform((state) => state.employees);
+  const { employees } = useEmployeesData();
   const active = usePlatform((state) => state.activeEmployeeId);
   if (!canAccess(employees, active, moduleId)) {
     return (

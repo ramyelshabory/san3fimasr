@@ -8,25 +8,26 @@ import {
   lowestPrice,
   machineTotal,
   sectionName,
-  useFactories,
+  useAddSection,
+  useCreateFactory,
+  useFactoriesData,
   useFactorySearch,
 } from "@/lib/factories";
 
 export const Route = createFileRoute("/factories/")({ component: FactoriesPage });
 
 function FactoriesPage() {
-  const factories = useFactories((state) => state.factories);
-  const sections = useFactories((state) => state.sections);
-  const addSection = useFactories((state) => state.addSection);
-  const addFactory = useFactories((state) => state.addFactory);
+  const { factories, sections, isLoading } = useFactoriesData(true);
+  const addSection = useAddSection();
+  const createFactory = useCreateFactory();
   const [sectionNameInput, setSectionNameInput] = useState("");
   const navigate = useNavigate();
   const query = useFactorySearch((state) => state.q);
   const setQuery = useFactorySearch((state) => state.setQ);
 
   const results = useMemo(
-    () => factories.filter((factory) => factoryMatches(factory, query)),
-    [factories, query],
+    () => factories.filter((factory) => factoryMatches(factory, query, sections)),
+    [factories, query, sections],
   );
 
   return (
@@ -41,8 +42,9 @@ function FactoriesPage() {
           type="button"
           className="inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-4 font-bold text-primary-fg"
           onClick={() => {
-            const id = addFactory();
-            void navigate({ to: "/factories/$factoryId", params: { factoryId: id } });
+            void createFactory({}).then(({ id }) => {
+              void navigate({ to: "/factories/$factoryId", params: { factoryId: id } });
+            });
           }}
         >
           <Plus className="size-4" />
@@ -55,7 +57,7 @@ function FactoriesPage() {
         onSubmit={(event) => {
           event.preventDefault();
           if (!sectionNameInput.trim()) return;
-          addSection(sectionNameInput);
+          void addSection(sectionNameInput);
           setSectionNameInput("");
         }}
       >
@@ -82,7 +84,11 @@ function FactoriesPage() {
         {results.length.toLocaleString("ar-EG")} من {factories.length.toLocaleString("ar-EG")} مصنع
       </p>
 
-      {results.length === 0 ? (
+      {isLoading ? (
+        <div className="rounded-card border border-dashed border-line bg-surface p-10 text-center text-sm text-muted">
+          بيتحمّل...
+        </div>
+      ) : results.length === 0 ? (
         <div className="rounded-card border border-dashed border-line bg-surface p-10 text-center">
           <p className="font-bold">لا توجد مصانع مطابقة</p>
           <p className="mt-2 text-sm text-muted">جرّب اسم المنطقة أو التخصص أو امسح البحث.</p>

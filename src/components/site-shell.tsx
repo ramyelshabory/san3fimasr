@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import { AccountSlot } from "@/components/account-slot";
 import { shareSite, WhatsAppButton } from "@/components/whatsapp-share";
 import { useAdminAccess, useEnsureRole } from "@/lib/use-role";
-import { useFactories } from "@/lib/factories";
 import { useOperations } from "@/lib/operations";
 import { usePlatform } from "@/lib/platform";
 
@@ -21,7 +20,6 @@ export function SiteShell({ children }: { children: ReactNode }) {
   useEnsureRole();
   const access = useAdminAccess();
   useEffect(() => {
-    void useFactories.persist.rehydrate();
     void useOperations.persist.rehydrate();
     void usePlatform.persist.rehydrate();
   }, []);

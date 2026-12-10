@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
 import { StatusBadge } from "@/components/status-badge";
-import { machineTotal, useFactories } from "@/lib/factories";
+import { machineTotal, useFactoriesData } from "@/lib/factories";
 import { orderStatusLabel, usePlatform } from "@/lib/platform";
 
 export const Route = createFileRoute("/admin/")({
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/admin/")({
 });
 
 function AdminHome() {
-  const factories = useFactories((state) => state.factories);
+  const { factories } = useFactoriesData(true);
   const orders = usePlatform((state) => state.orders);
   const consultations = usePlatform((state) => state.consultations);
   const visits = usePlatform((state) => state.visits);

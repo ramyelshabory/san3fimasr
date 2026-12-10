@@ -2,15 +2,18 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
-import { MODULES, usePlatform, type ModuleId } from "@/lib/platform";
+import { useAddEmployee, useEmployeesData, useRemoveEmployee, useToggleEmployeePermission } from "@/lib/employees";
+import { MODULES, usePlatform } from "@/lib/platform";
 
 export const Route = createFileRoute("/admin/employees")({ component: EmployeesPage });
 
 function EmployeesPage() {
-  const employees = usePlatform((state) => state.employees);
-  const addEmployee = usePlatform((state) => state.addEmployee);
-  const togglePermission = usePlatform((state) => state.togglePermission);
-  const removeEmployee = usePlatform((state) => state.removeEmployee);
+  const { employees, isLoading } = useEmployeesData();
+  const addEmployee = useAddEmployee();
+  const togglePermission = useToggleEmployeePermission();
+  const removeEmployee = useRemoveEmployee();
+  const activeEmployeeId = usePlatform((state) => state.activeEmployeeId);
+  const setActiveEmployee = usePlatform((state) => state.setActiveEmployee);
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const [phone, setPhone] = useState("");
@@ -27,7 +30,7 @@ function EmployeesPage() {
           onSubmit={(event) => {
             event.preventDefault();
             if (!name.trim()) return;
-            addEmployee({
+            void addEmployee({
               name: name.trim(),
               role: role.trim() || "موظف",
               phone: phone.trim(),
@@ -43,6 +46,7 @@ function EmployeesPage() {
           <input className="field" placeholder="التليفون" value={phone} onChange={(e) => setPhone(e.target.value)} aria-label="التليفون" />
           <button className="h-11 rounded-xl bg-primary font-bold text-primary-fg">إضافة</button>
         </form>
+        {isLoading ? <p className="mb-4 text-sm text-muted">بيتحمّل...</p> : null}
         <div className="grid gap-4">
           {employees.map((employee) => (
             <article key={employee.id} className="rounded-card border border-line bg-surface p-4">
@@ -55,7 +59,10 @@ function EmployeesPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => removeEmployee(employee.id)}
+                  onClick={() => {
+                    void removeEmployee(employee.id);
+                    if (activeEmployeeId === employee.id) setActiveEmployee("owner");
+                  }}
                   className="h-10 rounded-xl border border-line px-3 text-sm font-bold text-bad"
                 >
                   حذف
@@ -68,7 +75,7 @@ function EmployeesPage() {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => togglePermission(employee.id, item.id as ModuleId)}
+                      onClick={() => void togglePermission(employee.id, item.id)}
                       className={
                         "h-10 rounded-full px-3 text-sm font-semibold " +
                         (on ? "bg-primary text-primary-fg" : "border border-line bg-bg")
