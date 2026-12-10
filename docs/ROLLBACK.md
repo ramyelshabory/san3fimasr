@@ -5,6 +5,60 @@ code and the database before any major deploy." This covers that, plus two
 concrete, already-verified risks found while writing it — read those first,
 they matter more than the rollback mechanics below.
 
+## ⚠️ Action needed from you: Google sign-in is broken in production (and always was)
+
+Found while debugging an admin login failure ("Invalid redirect URI"): the
+"الدخول بحساب جوجل" button federates through a shared **Grok auth broker**
+(`auth.grok.me`) — infrastructure that belongs to the sandbox this app was
+originally built in, not to this standalone Vercel deployment. With no
+per-app `GROK_AUTH_CLIENT_ID`/`GROK_AUTH_CLIENT_SECRET` injected, the app
+falls back to one shared **preview** client that the broker only accepts
+from `*.grok-sandbox.com` hosts — so Google sign-in was never going to work
+on `san3fimasr.com`, `sanaaly.net`, or even the bare `.vercel.app` domain.
+This isn't something the recent domain changes broke; it was missing from
+day one of this independent deployment.
+
+**Immediate workaround (already works, no setup needed):** register with
+email + password instead of the Google button. The first real email account
+in the database automatically becomes admin.
+
+**Proper fix (code already done, needs your Google Cloud credentials):**
+this app now also supports native Google sign-in — registered directly with
+Google, with nothing going through the broker — but it only activates once
+you add your own OAuth client:
+
+1. Go to [Google Cloud Console → Credentials](https://console.cloud.google.com/apis/credentials)
+   (create a project first if you don't have one).
+2. Configure the **OAuth consent screen** if you haven't already (External,
+   add an app name and your support email; `san3fimasr.com` as an
+   authorized domain).
+3. **Create Credentials → OAuth client ID**, type **Web application**.
+4. **Authorized JavaScript origins**: add `https://www.san3fimasr.com` (and
+   `https://sanaaly.net` / `https://www.sanaaly.net` if you want Google
+   sign-in to work from that domain too).
+5. **Authorized redirect URIs**: add
+   `https://www.san3fimasr.com/api/auth/callback/google` (and the matching
+   `https://sanaaly.net/api/auth/callback/google` /
+   `https://www.sanaaly.net/api/auth/callback/google` if you added the
+   origins above for them).
+6. Copy the **Client ID** and **Client secret** it gives you.
+7. Add **three** Vercel environment variables (Production + Preview, same
+   place as `DATABASE_URL` and `RESEND_API_KEY`):
+   - `GOOGLE_CLIENT_ID` — the client ID
+   - `GOOGLE_CLIENT_SECRET` — the client secret
+   - `VITE_GOOGLE_OAUTH_ENABLED` — set to exactly `true` (this one is NOT a
+     secret — it's a plain flag the app's front-end code needs to know
+     which sign-in call to make; it's safe to see in the browser)
+8. Tell me once all three are added — I'll confirm the two secrets exist
+   (without reading their values) and that the flag reads `true`, then
+   redeploy.
+
+Until this is done, the Google button still fails the same way it always
+has — nothing is made worse by leaving it unset, X sign-in is unaffected
+(it already has its own separate, unrelated problem — it's still on the
+broker and out of scope for this fix), and email/password sign-in already
+works today.
+
 ## ✅ Resolved (2026-12-10): `DATABASE_URL` is now set, and PR #3 landed safely
 
 Both warnings below were real at the time they were written. Since then:

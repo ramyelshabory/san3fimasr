@@ -1,7 +1,7 @@
 import { genericOAuthClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import { runPreSignInSignOut, runSignOut } from "../../../scripts/sign-out-plan.mjs";
-import { GROK_PROVIDERS } from "./providers";
+import { GROK_PROVIDERS, nativeGoogleEnabled } from "./providers";
 
 /**
  * Better Auth client for this React SPA (browser-side).
@@ -102,6 +102,19 @@ export async function signIn(
 ): Promise<void> {
   const callbackURL = opts.callbackURL ?? "/";
   const errorCallbackURL = opts.errorCallbackURL ?? "/";
+
+  // This app's own Google Cloud OAuth client, when configured, replaces the
+  // broker entirely for Google — the broker's `grok-google` only ever accepts
+  // `*.grok-sandbox.com` redirects, so it can't work once this app is
+  // deployed on its own real domain. Not relevant in the live preview (no
+  // iframe/popup dance needed here: this app is never embedded when deployed
+  // standalone), so this always takes the plain top-level-redirect path.
+  if (providerId === "grok-google" && nativeGoogleEnabled) {
+    const { data, error } = await authClient.signIn.social({ provider: "google", callbackURL });
+    if (error) throw new Error(error.message ?? "Sign-in failed");
+    if (data?.url) window.location.href = data.url;
+    return;
+  }
 
   // Open the popup SYNCHRONOUSLY on the user gesture — before any await
   // (including signOut). Awaiting first drops user-gesture privilege in some
