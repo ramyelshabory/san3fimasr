@@ -1,15 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
-import { useFactoriesData } from "@/lib/factories";
-import { usePlatform } from "@/lib/platform";
+import { useFactoriesData, useSetFactoryPlan } from "@/lib/factories";
 
 export const Route = createFileRoute("/admin/accounts")({ component: AccountsPage });
 
 function AccountsPage() {
   const { factories } = useFactoriesData(true);
-  const plans = usePlatform((state) => state.plans);
-  const setPlan = usePlatform((state) => state.setPlan);
+  const setPlan = useSetFactoryPlan();
 
   return (
     <DashboardShell>
@@ -21,7 +19,7 @@ function AccountsPage() {
         </p>
         <div className="grid gap-3">
           {factories.map((factory) => {
-            const plan = plans[factory.id] ?? "free";
+            const plan = factory.plan;
             return (
               <article
                 key={factory.id}

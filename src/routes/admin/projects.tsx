@@ -2,16 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
-import { projectStageLabel, usePlatform, type ProjectStage } from "@/lib/platform";
+import { projectStageLabel, useAddProject, useProjectsData, useSetProjectStage, type ProjectStage } from "@/lib/projects";
 
 export const Route = createFileRoute("/admin/projects")({ component: ProjectsPage });
 
 const stages: ProjectStage[] = ["study", "contract", "production", "delivered"];
 
 function ProjectsPage() {
-  const projects = usePlatform((state) => state.projects);
-  const addProject = usePlatform((state) => state.addProject);
-  const setProjectStage = usePlatform((state) => state.setProjectStage);
+  const { projects } = useProjectsData();
+  const addProject = useAddProject();
+  const setProjectStage = useSetProjectStage();
   const [form, setForm] = useState({
     name: "",
     client: "",

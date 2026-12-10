@@ -18,6 +18,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { logAudit, requireAdmin } from "@/lib/rbac";
 
 export type FactoryStatus = "pending" | "approved" | "rejected" | "suspended";
+export type FactoryPlan = "free" | "subscribed";
 
 export type Machine = { id: string; type: string; count: number };
 export type PriceTier = { id: string; min: number; max: number | null; price: number };
@@ -39,6 +40,7 @@ export type Factory = {
   phone: string;
   qualityCode: string;
   status: FactoryStatus;
+  plan: FactoryPlan;
   dailyCapacity: number;
   rating: number;
   cover: string;
@@ -63,6 +65,7 @@ type FactoryRow = {
   phone: string;
   quality_code: string;
   status: FactoryStatus;
+  plan: FactoryPlan;
   daily_capacity: number;
   rating: string;
   cover: string;
@@ -110,6 +113,7 @@ function assemble(factoryRows: FactoryRow[], machineRows: MachineRow[], productR
     phone: f.phone,
     qualityCode: f.quality_code,
     status: f.status,
+    plan: f.plan,
     dailyCapacity: f.daily_capacity,
     rating: Number(f.rating),
     cover: f.cover,
@@ -145,6 +149,32 @@ async function loadAll(
 export const listFactoriesPublic = createServerFn({ method: "GET" }).handler(async () => {
   return loadAll("where status = 'approved'");
 });
+
+export type FactoryMeta = { name: string; area: string; qualityCode: string; cover: string } | null;
+
+/**
+ * Minimal public lookup for ONE factory — just the handful of fields a
+ * page's <head> needs (title/description/og:image), not the full nested
+ * products/machines/tiers shape `listFactoriesPublic` assembles. Used by
+ * `/directory/$factoryId`'s route `loader` so the page's meta tags describe
+ * the actual factory (name, area, cover photo) instead of the generic
+ * site-wide default — this is what a WhatsApp/Facebook link preview and a
+ * search-engine snippet actually read, and neither executes the
+ * client-side `useFactoriesData()` query the page itself renders from.
+ * Deliberately returns `null` (never throws) for a missing/non-approved
+ * id, so a bad link just falls back to the page's own "not available"
+ * message and the site-wide default meta, rather than a 500.
+ */
+export const getFactoryMeta = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => z.object({ id: z.string() }).parse(input))
+  .handler(async ({ data }): Promise<FactoryMeta> => {
+    const sql = await getSql();
+    const rows = await sql<{ name: string; area: string; quality_code: string; cover: string }>`
+      select name, area, quality_code, cover from factory where id = ${data.id} and status = 'approved'
+    `;
+    const row = rows[0];
+    return row ? { name: row.name, area: row.area, qualityCode: row.quality_code, cover: row.cover } : null;
+  });
 
 /** Admin: every factory regardless of status. Requires the `admin` role. */
 export const listFactoriesAdmin = createServerFn({ method: "GET" })
@@ -244,6 +274,23 @@ export const setFactoryStatus = createServerFn({ method: "POST" })
       entityId: data.id,
       detail: { status: data.status, qualityCode },
     });
+    return { ok: true };
+  });
+
+const planInput = z.object({ id: z.string(), plan: z.enum(["free", "subscribed"]) });
+/**
+ * The subscription plan ("free" during year 1, "subscribed" after) — the
+ * real-database replacement for the old `usePlatform.plans` Zustand slice,
+ * which only ever lived in one browser's localStorage.
+ */
+export const setFactoryPlan = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .inputValidator((input: unknown) => planInput.parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context.userId);
+    const sql = await getSql();
+    await sql`update factory set plan = ${data.plan}, updated_at = now() where id = ${data.id}`;
+    void logAudit({ actorUserId: context.userId, action: "factory.set_plan", entityType: "factory", entityId: data.id, detail: { plan: data.plan } });
     return { ok: true };
   });
 

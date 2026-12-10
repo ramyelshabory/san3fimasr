@@ -2,16 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
-import { campaignStatusLabel, usePlatform, type CampaignStatus } from "@/lib/platform";
+import { campaignStatusLabel, useAddCampaign, useCampaignsData, useSetCampaignStatus, type CampaignStatus } from "@/lib/campaigns";
 
 export const Route = createFileRoute("/admin/campaigns")({ component: CampaignsPage });
 
 const statuses: CampaignStatus[] = ["planned", "running", "done"];
 
 function CampaignsPage() {
-  const campaigns = usePlatform((state) => state.campaigns);
-  const addCampaign = usePlatform((state) => state.addCampaign);
-  const setCampaignStatus = usePlatform((state) => state.setCampaignStatus);
+  const { campaigns } = useCampaignsData();
+  const addCampaign = useAddCampaign();
+  const setCampaignStatus = useSetCampaignStatus();
   const [name, setName] = useState("");
   const [area, setArea] = useState("شبرا الخيمة");
   const [budget, setBudget] = useState(20000);

@@ -4,7 +4,9 @@ import { Gate } from "@/components/gate";
 import { StatusBadge } from "@/components/status-badge";
 import { machineTotal, useFactoriesData } from "@/lib/factories";
 import { orderStatusLabel, useOrdersData } from "@/lib/orders";
-import { usePlatform } from "@/lib/platform";
+import { useConsultationsData } from "@/lib/consultations";
+import { useVisitsData } from "@/lib/visits";
+import { useInspectionsData } from "@/lib/inspections";
 
 export const Route = createFileRoute("/admin/")({
   component: AdminHome,
@@ -14,9 +16,9 @@ export const Route = createFileRoute("/admin/")({
 function AdminHome() {
   const { factories } = useFactoriesData(true);
   const { orders } = useOrdersData();
-  const consultations = usePlatform((state) => state.consultations);
-  const visits = usePlatform((state) => state.visits);
-  const inspections = usePlatform((state) => state.inspections);
+  const { consultations } = useConsultationsData();
+  const { visits } = useVisitsData();
+  const { inspections } = useInspectionsData();
   const approved = factories.filter((factory) => factory.status === "approved").length;
   const pendingFactories = factories.filter((factory) => factory.status === "pending");
   const pending = pendingFactories.length;

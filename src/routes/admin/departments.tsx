@@ -2,13 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
-import { usePlatform } from "@/lib/platform";
+import { useAddDepartment, useDepartmentsData } from "@/lib/departments";
 
 export const Route = createFileRoute("/admin/departments")({ component: DepartmentsPage });
 
 function DepartmentsPage() {
-  const departments = usePlatform((state) => state.departments);
-  const addDepartment = usePlatform((state) => state.addDepartment);
+  const { departments } = useDepartmentsData();
+  const addDepartment = useAddDepartment();
   const [name, setName] = useState("");
   const [duty, setDuty] = useState("");
 

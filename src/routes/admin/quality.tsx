@@ -3,7 +3,7 @@ import { useState } from "react";
 import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
 import { useFactoriesData, useSetFactoryStatus } from "@/lib/factories";
-import { usePlatform, type InspectionResult } from "@/lib/platform";
+import { useAddInspection, useInspectionsData, type InspectionResult } from "@/lib/inspections";
 
 export const Route = createFileRoute("/admin/quality")({ component: QualityPage });
 
@@ -16,8 +16,8 @@ const results: { id: InspectionResult; label: string }[] = [
 function QualityPage() {
   const { factories } = useFactoriesData(true);
   const setFactoryStatus = useSetFactoryStatus();
-  const inspections = usePlatform((state) => state.inspections);
-  const addInspection = usePlatform((state) => state.addInspection);
+  const { inspections } = useInspectionsData();
+  const addInspection = useAddInspection();
   const [factoryId, setFactoryId] = useState(factories[0]?.id ?? "");
   const [result, setResult] = useState<InspectionResult>("pending");
   const [note, setNote] = useState("");

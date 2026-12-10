@@ -2,13 +2,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
-import { usePlatform } from "@/lib/platform";
+import { useAddIdea, useIdeasData } from "@/lib/ideas";
 
 export const Route = createFileRoute("/admin/products")({ component: ProductsPage });
 
 function ProductsPage() {
-  const ideas = usePlatform((state) => state.ideas);
-  const addIdea = usePlatform((state) => state.addIdea);
+  const { ideas } = useIdeasData();
+  const addIdea = useAddIdea();
   const [form, setForm] = useState({ title: "", audience: "", margin: "", note: "" });
 
   return (
