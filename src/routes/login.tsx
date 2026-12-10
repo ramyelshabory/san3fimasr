@@ -33,6 +33,7 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [resetCode, setResetCode] = useState("");
   const [issuedCode, setIssuedCode] = useState("");
+  const [codeRequested, setCodeRequested] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -44,7 +45,7 @@ function LoginPage() {
       setError(parsed.error);
       return;
     }
-    if (!(mode === "reset" && !issuedCode) && password.length < 8) {
+    if (!(mode === "reset" && !codeRequested) && password.length < 8) {
       setError("كلمة السر 8 حروف على الأقل.");
       return;
     }
@@ -88,15 +89,24 @@ function LoginPage() {
     setError("");
     setNotice("");
     if (mode === "reset") {
-      if (!issuedCode) {
+      if (!codeRequested) {
         const sent = await requestPasswordReset({ data: { email: parsed.email } });
         setPending(false);
         if (!sent.found) {
           setError("مفيش حساب بالإيميل أو الرقم ده.");
           return;
         }
-        setIssuedCode(sent.code);
-        setNotice("البريد مش متوصل، فكود الاستعادة ظاهر تحت. صالح 15 دقيقة.");
+        if ("deliveryFailed" in sent && sent.deliveryFailed) {
+          setError("حصلت مشكلة في إرسال الإيميل. حاول تاني بعد شوية.");
+          return;
+        }
+        setCodeRequested(true);
+        if (sent.code) {
+          setIssuedCode(sent.code);
+          setNotice("البريد مش متوصل، فكود الاستعادة ظاهر تحت. صالح 15 دقيقة.");
+        } else {
+          setNotice("بعتنالك كود الاستعادة على الإيميل. صالح 15 دقيقة.");
+        }
         return;
       }
       const reset = await confirmPasswordReset({
@@ -108,6 +118,7 @@ function LoginPage() {
         return;
       }
       setMode("signin");
+      setCodeRequested(false);
       setIssuedCode("");
       setResetCode("");
       setPassword("");
@@ -297,7 +308,7 @@ function LoginPage() {
                 inputMode="text"
               />
             </label>
-            {mode !== "reset" || issuedCode ? (
+            {mode !== "reset" || codeRequested ? (
             <label>
               <span className="mb-1 block text-sm font-bold">{mode === "reset" ? "كلمة السر الجديدة" : "كلمة السر"}</span>
               <input
@@ -309,9 +320,11 @@ function LoginPage() {
               />
             </label>
             ) : null}
-            {mode === "reset" && issuedCode ? (
+            {mode === "reset" && codeRequested ? (
               <>
-                <p className="rounded-xl bg-bg px-3 py-2 text-sm font-bold">كود الاستعادة: {issuedCode}</p>
+                {issuedCode ? (
+                  <p className="rounded-xl bg-bg px-3 py-2 text-sm font-bold">كود الاستعادة: {issuedCode}</p>
+                ) : null}
                 <label>
                   <span className="mb-1 block text-sm font-bold">اكتب الكود</span>
                   <input className="field" value={resetCode} onChange={(event) => setResetCode(event.target.value)} inputMode="numeric" />
@@ -328,7 +341,7 @@ function LoginPage() {
               {pending
                 ? "لحظة..."
                 : mode === "reset"
-                  ? issuedCode
+                  ? codeRequested
                     ? "حفظ كلمة السر الجديدة"
                     : "اطلب كود الاستعادة"
                   : mode === "register"
@@ -341,6 +354,7 @@ function LoginPage() {
                 className="text-sm font-bold text-primary"
                 onClick={() => {
                   setMode("reset");
+                  setCodeRequested(false);
                   setIssuedCode("");
                   setError("");
                   setNotice("");
@@ -350,7 +364,15 @@ function LoginPage() {
               </button>
             ) : null}
             {mode === "reset" ? (
-              <button type="button" className="text-sm font-bold" onClick={() => setMode("signin")}>
+              <button
+                type="button"
+                className="text-sm font-bold"
+                onClick={() => {
+                  setMode("signin");
+                  setCodeRequested(false);
+                  setIssuedCode("");
+                }}
+              >
                 رجوع للدخول
               </button>
             ) : null}

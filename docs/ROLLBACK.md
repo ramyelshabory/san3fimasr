@@ -5,6 +5,15 @@ code and the database before any major deploy." This covers that, plus two
 concrete, already-verified risks found while writing it — read those first,
 they matter more than the rollback mechanics below.
 
+## ✅ Resolved (2026-12-10): `DATABASE_URL` is now set, and PR #3 landed safely
+
+Both warnings below were real at the time they were written. Since then:
+`DATABASE_URL` was added on Vercel via the native Neon marketplace
+integration (Production + Preview, confirmed via the Vercel API), and PR #3's
+content was merged to `main` together with PR #4 (never on its own), so the
+build-failure scenario described below never happened in practice. Left
+as-is for the historical record of what the risk was and how it was found.
+
 ## ⚠️ Before any of this matters: `DATABASE_URL` is not set on Vercel at all
 
 Checked directly against the live Vercel project (`san3fimasr`, team
@@ -140,6 +149,48 @@ is actually pointed at Neon (see the warning above):
    only drop the old column in a later, separate migration once the switch
    is confirmed safe) — this is cheap insurance against exactly the kind of
    mistake a rollback plan exists for.
+
+## ⚠️ Action needed from you: `RESEND_API_KEY` is not set yet (Phase 4 — email)
+
+Phase 4 of the roadmap fixes a real security bug, not just a missing
+feature: `requestPasswordReset` (`src/lib/account.functions.ts`) used to
+return the plaintext password-reset code directly in its API response
+(displayed on-screen in `src/routes/login.tsx`) instead of emailing it —
+meaning anyone who knew a user's email could request and read their reset
+code without ever touching that inbox. That's now fixed in code: the code
+is only ever shown on-screen as a **fallback for when no email provider is
+configured** (local/dev/preview); once a real provider is wired up, the
+code is emailed and never leaves the server.
+
+To turn that on in production:
+
+1. Create a free account at [resend.com](https://resend.com) (no credit
+   card needed for the free tier — 3,000 emails/month, 100/day).
+2. Create an API key in the Resend dashboard.
+3. Add it as a Vercel **Environment Variable**, named `RESEND_API_KEY`,
+   targeting Production and Preview — same place, same process as
+   `DATABASE_URL` above (Project → Settings → Environment Variables).
+4. This has to be done by you, not by an assistant — an API key is a
+   credential, same category as the database connection string above. No
+   tool should ever type it in for you, even into a legitimate first-party
+   Vercel settings field.
+5. Optional, for better deliverability and a properly branded "from"
+   address instead of Resend's shared sandbox sender: verify
+   `san3fimasr.com` as a sending domain in the Resend dashboard (it'll give
+   you a few DNS records — TXT for SPF/DKIM — to add at GoDaddy, the same
+   place the site's own DNS records already live), then add
+   `EMAIL_FROM="صنع في مصر <noreply@san3fimasr.com>"` as another Vercel env
+   var. Without this step, email still works via Resend's shared sender —
+   it's a polish step, not a blocker.
+6. After you add `RESEND_API_KEY`, tell me and I'll confirm (the same way
+   as `DATABASE_URL`, via the Vercel API listing that the variable exists
+   without ever reading its value) that it landed, then redeploy so the
+   fix takes effect in Preview/Production immediately instead of waiting
+   for the next unrelated deploy.
+
+Until this is set, password reset still works exactly as it always has
+(code shown on-screen) — nothing breaks by leaving it unset, it's just
+not yet closing the security gap described above.
 
 ## The actual rule this whole file boils down to
 
