@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { Picture } from "@/components/picture";
 import { SiteShell } from "@/components/site-shell";
 import { shareFactory, WhatsAppButton } from "@/components/whatsapp-share";
 import { lowestPrice, machineTotal, money, useFactoriesData } from "@/lib/factories";
@@ -59,10 +60,11 @@ function HomePage() {
           </form>
         </div>
         <div className="relative">
-          <img
+          <Picture
             src="/media/workshop-1.jpg"
             alt="ورشة ملابس في شبرا الخيمة"
             className="h-72 w-full rounded-card object-cover md:h-96"
+            priority
           />
           <p className="absolute bottom-4 right-4 rounded-xl bg-surface px-3 py-2 text-sm font-bold">
             كود الجودة SM-2026-014
@@ -104,7 +106,7 @@ function HomePage() {
         <div className="grid grid-cols-3 gap-3">
           {shots.map((shot) => (
             <figure key={shot.src} className="overflow-hidden rounded-card">
-              <img src={shot.src} alt={shot.title} className="h-28 w-full object-cover md:h-44" />
+              <Picture src={shot.src} alt={shot.title} className="h-28 w-full object-cover md:h-44" />
             </figure>
           ))}
         </div>
