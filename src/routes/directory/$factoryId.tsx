@@ -10,11 +10,32 @@ import {
   quoteForQuantity,
   useFactoriesData,
 } from "@/lib/factories";
+import { getFactoryMeta } from "@/lib/factories.functions";
 import { useCreateOrder } from "@/lib/orders";
 
 export const Route = createFileRoute("/directory/$factoryId")({
   component: PublicFactoryPage,
-  head: () => ({ meta: [{ title: "المصنع — صنع في مصر" }] }),
+  // Server-only lookup, separate from the page's own client-side
+  // `useFactoriesData()` — this one just feeds `head` below so a shared
+  // link (WhatsApp/Facebook) and a search-engine snippet show the actual
+  // factory's name/area/photo instead of the generic site-wide default.
+  // `null` (unknown/unapproved id) falls back to that default, same as
+  // before this route had a loader at all.
+  loader: ({ params }) => getFactoryMeta({ data: { id: params.factoryId } }),
+  head: ({ loaderData }) => {
+    if (!loaderData) return { meta: [{ title: "المصنع — صنع في مصر" }] };
+    const title = `${loaderData.name} — صنع في مصر`;
+    const description = `${loaderData.name} في ${loaderData.area} · كود الجودة ${loaderData.qualityCode} · اعرض المنتجات والأسعار وابعث طلبك على صنع في مصر.`;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:image", content: loaderData.cover },
+      ],
+    };
+  },
 });
 
 function PublicFactoryPage() {

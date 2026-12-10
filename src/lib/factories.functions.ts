@@ -146,6 +146,32 @@ export const listFactoriesPublic = createServerFn({ method: "GET" }).handler(asy
   return loadAll("where status = 'approved'");
 });
 
+export type FactoryMeta = { name: string; area: string; qualityCode: string; cover: string } | null;
+
+/**
+ * Minimal public lookup for ONE factory — just the handful of fields a
+ * page's <head> needs (title/description/og:image), not the full nested
+ * products/machines/tiers shape `listFactoriesPublic` assembles. Used by
+ * `/directory/$factoryId`'s route `loader` so the page's meta tags describe
+ * the actual factory (name, area, cover photo) instead of the generic
+ * site-wide default — this is what a WhatsApp/Facebook link preview and a
+ * search-engine snippet actually read, and neither executes the
+ * client-side `useFactoriesData()` query the page itself renders from.
+ * Deliberately returns `null` (never throws) for a missing/non-approved
+ * id, so a bad link just falls back to the page's own "not available"
+ * message and the site-wide default meta, rather than a 500.
+ */
+export const getFactoryMeta = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => z.object({ id: z.string() }).parse(input))
+  .handler(async ({ data }): Promise<FactoryMeta> => {
+    const sql = await getSql();
+    const rows = await sql<{ name: string; area: string; quality_code: string; cover: string }>`
+      select name, area, quality_code, cover from factory where id = ${data.id} and status = 'approved'
+    `;
+    const row = rows[0];
+    return row ? { name: row.name, area: row.area, qualityCode: row.quality_code, cover: row.cover } : null;
+  });
+
 /** Admin: every factory regardless of status. Requires the `admin` role. */
 export const listFactoriesAdmin = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
