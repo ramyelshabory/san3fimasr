@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { SiteShell } from "@/components/site-shell";
-import { usePlatform } from "@/lib/platform";
+import { useCreateConsultation } from "@/lib/consultations";
 
 export const Route = createFileRoute("/consult")({
   component: ConsultPage,
@@ -24,8 +24,10 @@ const steps = [
 ];
 
 function ConsultPage() {
-  const addConsultation = usePlatform((state) => state.addConsultation);
+  const createConsultation = useCreateConsultation();
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -57,8 +59,12 @@ function ConsultPage() {
         onSubmit={(event) => {
           event.preventDefault();
           if (!form.name.trim() || !form.phone.trim() || !form.idea.trim()) return;
-          addConsultation(form);
-          setSent(true);
+          setError("");
+          setSending(true);
+          createConsultation(form)
+            .then(() => setSent(true))
+            .catch(() => setError("حصل خطأ في الإرسال، جرّب تاني."))
+            .finally(() => setSending(false));
         }}
       >
         <h2 className="text-lg font-bold md:col-span-2">اطلب توجيه</h2>
@@ -109,9 +115,14 @@ function ConsultPage() {
           />
         </label>
         <div className="md:col-span-2">
-          <button type="submit" className="h-12 rounded-xl bg-primary px-5 font-bold text-primary-fg">
-            إرسال
+          <button
+            type="submit"
+            disabled={sending}
+            className="h-12 rounded-xl bg-primary px-5 font-bold text-primary-fg disabled:opacity-60"
+          >
+            {sending ? "جارِ الإرسال..." : "إرسال"}
           </button>
+          {error ? <p className="mt-3 text-sm font-semibold text-bad">{error}</p> : null}
           {sent ? (
             <p className="mt-3 text-sm font-semibold text-ok">
               وصل طلبك. فريق الاستشارات هيراجعه من لوحة التحكم.

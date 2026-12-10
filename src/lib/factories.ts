@@ -12,6 +12,7 @@ import {
   removeMachine as removeMachineFn,
   removeProduct as removeProductFn,
   removeTier as removeTierFn,
+  setFactoryPlan as setFactoryPlanFn,
   setFactoryStatus as setFactoryStatusFn,
   updateFactory as updateFactoryFn,
   updateMachine as updateMachineFn,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/factories.functions";
 import type {
   Factory,
+  FactoryPlan,
   FactoryStatus,
   Machine,
   PriceTier,
@@ -27,7 +29,7 @@ import type {
   Section,
 } from "@/lib/factories.functions";
 
-export type { Factory, FactoryStatus, Machine, PriceTier, Product, Section };
+export type { Factory, FactoryPlan, FactoryStatus, Machine, PriceTier, Product, Section };
 
 export const SPECIALTIES = [
   "تيشيرت",
@@ -114,6 +116,20 @@ export function useCreateFactory() {
 export function useSetFactoryStatus() {
   const run = useFactoriesMutation(setFactoryStatusFn);
   return (id: string, status: FactoryStatus) => run({ id, status });
+}
+
+/**
+ * The real-database replacement for the old `usePlatform.plans` Zustand
+ * slice (`Record<factoryId, "free"|"subscribed">`), which only ever lived
+ * in one browser's localStorage.
+ */
+export function useSetFactoryPlan() {
+  const run = useFactoriesMutation(setFactoryPlanFn);
+  return (id: string, plan: FactoryPlan) => run({ id, plan });
+}
+
+export function planLabel(plan: FactoryPlan) {
+  return plan === "subscribed" ? "مشترك" : "مجاني (سنة أولى)";
 }
 
 export type FactoryPatch = Partial<{

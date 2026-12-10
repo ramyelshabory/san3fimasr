@@ -18,6 +18,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { logAudit, requireAdmin } from "@/lib/rbac";
 
 export type FactoryStatus = "pending" | "approved" | "rejected" | "suspended";
+export type FactoryPlan = "free" | "subscribed";
 
 export type Machine = { id: string; type: string; count: number };
 export type PriceTier = { id: string; min: number; max: number | null; price: number };
@@ -39,6 +40,7 @@ export type Factory = {
   phone: string;
   qualityCode: string;
   status: FactoryStatus;
+  plan: FactoryPlan;
   dailyCapacity: number;
   rating: number;
   cover: string;
@@ -63,6 +65,7 @@ type FactoryRow = {
   phone: string;
   quality_code: string;
   status: FactoryStatus;
+  plan: FactoryPlan;
   daily_capacity: number;
   rating: string;
   cover: string;
@@ -110,6 +113,7 @@ function assemble(factoryRows: FactoryRow[], machineRows: MachineRow[], productR
     phone: f.phone,
     qualityCode: f.quality_code,
     status: f.status,
+    plan: f.plan,
     dailyCapacity: f.daily_capacity,
     rating: Number(f.rating),
     cover: f.cover,
@@ -270,6 +274,23 @@ export const setFactoryStatus = createServerFn({ method: "POST" })
       entityId: data.id,
       detail: { status: data.status, qualityCode },
     });
+    return { ok: true };
+  });
+
+const planInput = z.object({ id: z.string(), plan: z.enum(["free", "subscribed"]) });
+/**
+ * The subscription plan ("free" during year 1, "subscribed" after) — the
+ * real-database replacement for the old `usePlatform.plans` Zustand slice,
+ * which only ever lived in one browser's localStorage.
+ */
+export const setFactoryPlan = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .inputValidator((input: unknown) => planInput.parse(input))
+  .handler(async ({ data, context }) => {
+    await requireAdmin(context.userId);
+    const sql = await getSql();
+    await sql`update factory set plan = ${data.plan}, updated_at = now() where id = ${data.id}`;
+    void logAudit({ actorUserId: context.userId, action: "factory.set_plan", entityType: "factory", entityId: data.id, detail: { plan: data.plan } });
     return { ok: true };
   });
 

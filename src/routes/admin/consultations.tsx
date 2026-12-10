@@ -1,15 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
-import { consultStatusLabel, usePlatform, type ConsultStatus } from "@/lib/platform";
+import { consultStatusLabel, useConsultationsData, useSetConsultationStatus, type ConsultStatus } from "@/lib/consultations";
 
 export const Route = createFileRoute("/admin/consultations")({ component: ConsultationsPage });
 
 const statuses: ConsultStatus[] = ["new", "in_progress", "done"];
 
 function ConsultationsPage() {
-  const consultations = usePlatform((state) => state.consultations);
-  const setConsultationStatus = usePlatform((state) => state.setConsultationStatus);
+  const { consultations } = useConsultationsData();
+  const setConsultationStatus = useSetConsultationStatus();
 
   return (
     <DashboardShell>

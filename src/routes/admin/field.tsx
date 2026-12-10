@@ -2,15 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
-import { usePlatform } from "@/lib/platform";
+import { useAddVisit, useVisitsData } from "@/lib/visits";
 
 export const Route = createFileRoute("/admin/field")({ component: FieldPage });
 
 const results = ["تم التعريف", "سجّل", "يحتاج زيارة ثانية", "رفض"];
 
 function FieldPage() {
-  const visits = usePlatform((state) => state.visits);
-  const addVisit = usePlatform((state) => state.addVisit);
+  const { visits } = useVisitsData();
+  const addVisit = useAddVisit();
   const [form, setForm] = useState({
     factoryName: "",
     agent: "",

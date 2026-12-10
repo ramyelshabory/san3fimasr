@@ -1,6 +1,21 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+/**
+ * This store is now PURELY client-side UI state: which admin module list to
+ * show, and which employee's permission set to preview the dashboard as
+ * ("owner" sees everything). Every business-data slice that used to live
+ * here (campaigns, visits, inspections, ideas, projects, consultations,
+ * departments, plans) has moved to the real database — see
+ * migrations/0006_platform_tables.sql and the matching
+ * campaigns/visits/inspections/ideas/projects/consultations/departments
+ * `.functions.ts` + client-hook files, plus `plan` on `factory` itself.
+ * Keeping ANY admin data only in `localStorage` is exactly the bug class
+ * that cost the previously-approved factories and (until this change) every
+ * real consultation request submitted from `/consult` — see
+ * src/lib/factories.functions.ts and src/lib/orders.functions.ts for the
+ * same fix done earlier for factories/orders.
+ */
 export const MODULES = [
   { id: "overview", label: "نظرة عامة", to: "/admin" },
   { id: "factories", label: "المصانع", to: "/factories" },
@@ -18,214 +33,16 @@ export const MODULES = [
 
 export type ModuleId = (typeof MODULES)[number]["id"];
 
-export type CampaignStatus = "planned" | "running" | "done";
-
-export type Campaign = {
-  id: string;
-  name: string;
-  area: string;
-  budget: number;
-  status: CampaignStatus;
-  note: string;
-};
-
-export type Visit = {
-  id: string;
-  factoryName: string;
-  agent: string;
-  area: string;
-  result: string;
-  note: string;
-};
-
-export type InspectionResult = "pending" | "pass" | "fail";
-
-export type Inspection = {
-  id: string;
-  factoryId: string;
-  factoryName: string;
-  result: InspectionResult;
-  note: string;
-};
-
-export type Idea = {
-  id: string;
-  title: string;
-  audience: string;
-  margin: string;
-  note: string;
-};
-
-export type ProjectStage = "study" | "contract" | "production" | "delivered";
-
-export type Project = {
-  id: string;
-  name: string;
-  client: string;
-  factoryName: string;
-  stage: ProjectStage;
-  note: string;
-};
-
-export type ConsultStatus = "new" | "in_progress" | "done";
-
-export type Consultation = {
-  id: string;
-  name: string;
-  phone: string;
-  capital: string;
-  idea: string;
-  target: string;
-  status: ConsultStatus;
-};
-
-export type Department = { id: string; name: string; duty: string };
-
 type PlatformState = {
   activeEmployeeId: string;
-  campaigns: Campaign[];
-  visits: Visit[];
-  inspections: Inspection[];
-  ideas: Idea[];
-  projects: Project[];
-  consultations: Consultation[];
-  departments: Department[];
-  plans: Record<string, "free" | "subscribed">;
   setActiveEmployee: (id: string) => void;
-  addCampaign: (campaign: Omit<Campaign, "id" | "status">) => void;
-  setCampaignStatus: (id: string, status: CampaignStatus) => void;
-  addVisit: (visit: Omit<Visit, "id">) => void;
-  addInspection: (inspection: Omit<Inspection, "id">) => void;
-  addIdea: (idea: Omit<Idea, "id">) => void;
-  addProject: (project: Omit<Project, "id">) => void;
-  setProjectStage: (id: string, stage: ProjectStage) => void;
-  addConsultation: (consultation: Omit<Consultation, "id" | "status">) => void;
-  setConsultationStatus: (id: string, status: ConsultStatus) => void;
-  addDepartment: (department: Omit<Department, "id">) => void;
-  setPlan: (factoryId: string, plan: "free" | "subscribed") => void;
 };
-
-function nid(prefix: string) {
-  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-}
 
 export const usePlatform = create<PlatformState>()(
   persist(
     (set) => ({
       activeEmployeeId: "owner",
-      campaigns: [
-        {
-          id: "c-shubra",
-          name: "حملة شبرا الخيمة",
-          area: "شبرا الخيمة وباسوس وبهتيم",
-          budget: 80000,
-          status: "running",
-          note: "فريق أرضي يعرّف الورش على المنصة ويجمع البيانات.",
-        },
-      ],
-      visits: [
-        {
-          id: "v-kheir",
-          factoryName: "مصنع الخير للملابس",
-          agent: "سارة فهمي",
-          area: "بيجام",
-          result: "سجّل",
-          note: "الورشة بعيدة عن المنطقة الصناعية ومعاها عينات جاهزة.",
-        },
-      ],
-      inspections: [
-        {
-          id: "q-kheir",
-          factoryId: "kheir",
-          factoryName: "مصنع الخير للملابس",
-          result: "pass",
-          note: "خياطة منتظمة. صدر كود SM-2026-014.",
-        },
-      ],
-      ideas: [
-        {
-          id: "i-hoodie",
-          title: "هودي شتوي قطن ثقيل",
-          audience: "محلات الملابس في القاهرة والجيزة",
-          margin: "تكلفة 220 ج، بيع جملة مقترح 310 ج",
-          note: "يُصنَّع عند الغير في مصنع الخير. التسويق يبدأ بعينة لـ 20 محل.",
-        },
-      ],
-      projects: [
-        {
-          id: "p-uniform",
-          name: "يونيفورم شركة توصيل",
-          client: "شركة مسار",
-          factoryName: "مصنع الخواجة",
-          stage: "study",
-          note: "500 قطعة ترنج. في انتظار اعتماد الجودة.",
-        },
-      ],
-      consultations: [
-        {
-          id: "k-seed",
-          name: "هاني عبد الله",
-          phone: "01100004455",
-          capital: "400 ألف جنيه",
-          idea: "خط تيشيرتات سادة للبيع أونلاين",
-          target: "شباب 18–30 في القاهرة",
-          status: "new",
-        },
-      ],
-      departments: [
-        { id: "d-field", name: "التسويق الميداني", duty: "جمع بيانات الورش والتعريف بالمنصة." },
-        { id: "d-quality", name: "رقابة الجودة", duty: "زيارة المصنع وإصدار كود التصنيع." },
-        { id: "d-ops", name: "التشغيل", duty: "ربط الطلبات والعروض بالمصانع." },
-        { id: "d-product", name: "تطوير المنتجات", duty: "اختيار المنتج وحساب التكلفة والهامش." },
-        { id: "d-consult", name: "الاستشارات", duty: "توجيه أصحاب رؤوس الأموال حتى الربح." },
-        { id: "d-accounts", name: "الحسابات", duty: "السنة الأولى مجانية، وبعدها اشتراك." },
-      ],
-      plans: { kheir: "free", khawaga: "free", sayyad: "free", happy: "free" },
       setActiveEmployee: (id) => set({ activeEmployeeId: id }),
-      addCampaign: (campaign) =>
-        set((state) => ({
-          campaigns: [{ ...campaign, id: nid("c"), status: "planned" }, ...state.campaigns],
-        })),
-      setCampaignStatus: (id, status) =>
-        set((state) => ({
-          campaigns: state.campaigns.map((campaign) =>
-            campaign.id === id ? { ...campaign, status } : campaign,
-          ),
-        })),
-      addVisit: (visit) =>
-        set((state) => ({ visits: [{ ...visit, id: nid("v") }, ...state.visits] })),
-      addInspection: (inspection) =>
-        set((state) => ({
-          inspections: [{ ...inspection, id: nid("q") }, ...state.inspections],
-        })),
-      addIdea: (idea) => set((state) => ({ ideas: [{ ...idea, id: nid("i") }, ...state.ideas] })),
-      addProject: (project) =>
-        set((state) => ({ projects: [{ ...project, id: nid("p") }, ...state.projects] })),
-      setProjectStage: (id, stage) =>
-        set((state) => ({
-          projects: state.projects.map((project) =>
-            project.id === id ? { ...project, stage } : project,
-          ),
-        })),
-      addConsultation: (consultation) =>
-        set((state) => ({
-          consultations: [
-            { ...consultation, id: nid("k"), status: "new" },
-            ...state.consultations,
-          ],
-        })),
-      setConsultationStatus: (id, status) =>
-        set((state) => ({
-          consultations: state.consultations.map((item) =>
-            item.id === id ? { ...item, status } : item,
-          ),
-        })),
-      addDepartment: (department) =>
-        set((state) => ({
-          departments: [...state.departments, { ...department, id: nid("d") }],
-        })),
-      setPlan: (factoryId, plan) =>
-        set((state) => ({ plans: { ...state.plans, [factoryId]: plan } })),
     }),
     { name: "san3fimasr-platform", skipHydration: true },
   ),
@@ -239,23 +56,4 @@ export function canAccess(
   if (activeEmployeeId === "owner") return true;
   const employee = employees.find((item) => item.id === activeEmployeeId);
   return employee?.permissions.includes(moduleId as ModuleId) ?? false;
-}
-
-export function campaignStatusLabel(status: CampaignStatus) {
-  if (status === "planned") return "مخططة";
-  if (status === "running") return "جارية";
-  return "منتهية";
-}
-
-export function projectStageLabel(stage: ProjectStage) {
-  if (stage === "study") return "دراسة";
-  if (stage === "contract") return "تعاقد";
-  if (stage === "production") return "تنفيذ";
-  return "تسليم";
-}
-
-export function consultStatusLabel(status: ConsultStatus) {
-  if (status === "new") return "جديد";
-  if (status === "in_progress") return "جاري";
-  return "تم التوجيه";
 }
