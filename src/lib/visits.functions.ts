@@ -7,7 +7,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
-import { logAudit, requireAdmin } from "@/lib/rbac";
+import { logAudit, requirePermission } from "@/lib/rbac";
 
 export type Visit = { id: string; factoryName: string; agent: string; area: string; result: string; note: string };
 
@@ -24,7 +24,7 @@ function nid(prefix: string) {
 export const listVisits = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "field", "view");
     const sql = await getSql();
     const rows = await sql<VisitRow>`select * from field_visit order by created_at desc`;
     return { visits: rows.map(toVisit) };
@@ -42,7 +42,7 @@ export const addVisit = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => visitDraft.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "field", "add");
     const sql = await getSql();
     const id = nid("v");
     await sql`insert into field_visit (id, factory_name, agent, area, result, note)

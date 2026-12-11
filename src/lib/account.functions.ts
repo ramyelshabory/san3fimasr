@@ -36,6 +36,18 @@ export const claimAccount = createServerFn({ method: "POST" })
       where not exists (select 1 from app_role where user_id = ${context.userId})
       returning role
     `;
+    // Link this login to a team-member profile an admin already added by
+    // email (migrations/0009_roles_and_employee_accounts.sql) — the first
+    // time that email signs in, it starts getting the module permissions
+    // its assigned role grants, with no further action from the admin.
+    // Never overwrites an existing link (first sign-in wins) and never
+    // matches a blank email (every employee row defaults to '').
+    if (isEmail && email) {
+      await sql`
+        update employee set account_user_id = ${context.userId}
+        where account_user_id is null and email != '' and lower(email) = lower(${email})
+      `;
+    }
     if (rows[0]) return { role: rows[0].role };
     const existing = await sql<{ role: string }>`select role from app_role where user_id = ${context.userId}`;
     return { role: existing[0]?.role ?? "buyer" };
@@ -47,6 +59,42 @@ export const getMyRole = createServerFn({ method: "GET" })
     const sql = await getSql();
     const rows = await sql<{ role: string }>`select role from app_role where user_id = ${context.userId}`;
     return { role: rows[0]?.role ?? null };
+  });
+
+export type MyAccess =
+  | { kind: "admin" }
+  | { kind: "employee"; employeeName: string; roleName: string; permissions: Record<string, string[]> }
+  | { kind: "none" };
+
+/**
+ * What this signed-in account may do in the admin dashboard: the real
+ * platform owner (`app_role = 'admin'`), an active team member linked to a
+ * role (migrations/0009), or neither. Used by the `/admin` route guard and
+ * `useAdminAccess`/`Gate` so a team member with a scoped role can reach the
+ * dashboard (and only the sections their role grants) without needing the
+ * `admin` app_role at all — see `requirePermission` in rbac.ts for the
+ * matching server-side enforcement every mutation already goes through.
+ */
+export const getMyAccess = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }): Promise<MyAccess> => {
+    const sql = await getSql();
+    const roleRows = await sql<{ role: string }>`select role from app_role where user_id = ${context.userId}`;
+    if (roleRows[0]?.role === "admin") return { kind: "admin" };
+    const rows = await sql<{ name: string; role_name: string; permissions: unknown }>`
+      select e.name, r.name as role_name, r.permissions
+      from employee e
+      join role r on r.id = e.role_id
+      where e.account_user_id = ${context.userId} and e.active = true
+    `;
+    const row = rows[0];
+    if (!row) return { kind: "none" };
+    return {
+      kind: "employee",
+      employeeName: row.name,
+      roleName: row.role_name,
+      permissions: (row.permissions as Record<string, string[]>) ?? {},
+    };
   });
 
 const resetRequest = z.object({ email: z.string().min(3) });

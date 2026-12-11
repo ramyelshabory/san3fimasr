@@ -8,7 +8,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
-import { logAudit, requireAdmin } from "@/lib/rbac";
+import { logAudit, requirePermission } from "@/lib/rbac";
 
 export type Idea = { id: string; title: string; audience: string; margin: string; note: string };
 
@@ -25,7 +25,7 @@ function nid(prefix: string) {
 export const listIdeas = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "products", "view");
     const sql = await getSql();
     const rows = await sql<IdeaRow>`select * from idea order by created_at desc`;
     return { ideas: rows.map(toIdea) };
@@ -42,7 +42,7 @@ export const addIdea = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => ideaDraft.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "products", "add");
     const sql = await getSql();
     const id = nid("i");
     await sql`insert into idea (id, title, audience, margin, note)

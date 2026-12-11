@@ -8,7 +8,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
-import { logAudit, requireAdmin } from "@/lib/rbac";
+import { logAudit, requirePermission } from "@/lib/rbac";
 
 export type CampaignStatus = "planned" | "running" | "done";
 export type Campaign = {
@@ -40,7 +40,7 @@ function nid(prefix: string) {
 export const listCampaigns = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "campaigns", "view");
     const sql = await getSql();
     const rows = await sql<CampaignRow>`select * from campaign order by created_at desc`;
     return { campaigns: rows.map(toCampaign) };
@@ -57,7 +57,7 @@ export const addCampaign = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => campaignDraft.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "campaigns", "add");
     const sql = await getSql();
     const id = nid("c");
     await sql`insert into campaign (id, name, area, budget, note)
@@ -71,7 +71,7 @@ export const setCampaignStatus = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => statusInput.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "campaigns", "approve");
     const sql = await getSql();
     await sql`update campaign set status = ${data.status}, updated_at = now() where id = ${data.id}`;
     void logAudit({ actorUserId: context.userId, action: "campaign.set_status", entityType: "campaign", entityId: data.id, detail: { status: data.status } });

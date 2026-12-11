@@ -8,7 +8,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
-import { logAudit, requireAdmin } from "@/lib/rbac";
+import { logAudit, requirePermission } from "@/lib/rbac";
 
 export type ProjectStage = "study" | "contract" | "production" | "delivered";
 export type Project = { id: string; name: string; client: string; factoryName: string; stage: ProjectStage; note: string };
@@ -26,7 +26,7 @@ function nid(prefix: string) {
 export const listProjects = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "projects", "view");
     const sql = await getSql();
     const rows = await sql<ProjectRow>`select * from project order by created_at desc`;
     return { projects: rows.map(toProject) };
@@ -43,7 +43,7 @@ export const addProject = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => projectDraft.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "projects", "add");
     const sql = await getSql();
     const id = nid("p");
     await sql`insert into project (id, name, client, factory_name, note)
@@ -57,7 +57,7 @@ export const setProjectStage = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => stageInput.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "projects", "approve");
     const sql = await getSql();
     await sql`update project set stage = ${data.stage}, updated_at = now() where id = ${data.id}`;
     void logAudit({ actorUserId: context.userId, action: "project.set_stage", entityType: "project", entityId: data.id, detail: { stage: data.stage } });

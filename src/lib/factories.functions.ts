@@ -15,7 +15,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
-import { logAudit, requireAdmin } from "@/lib/rbac";
+import { logAudit, requireAdmin, requirePermission } from "@/lib/rbac";
 
 export type FactoryStatus = "pending" | "approved" | "rejected" | "suspended";
 export type FactoryPlan = "free" | "subscribed";
@@ -180,7 +180,7 @@ export const getFactoryMeta = createServerFn({ method: "GET" })
 export const listFactoriesAdmin = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "view");
     return loadAll("");
   });
 
@@ -257,7 +257,7 @@ export const setFactoryStatus = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => statusInput.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "approve");
     const sql = await getSql();
     const rows = await sql<{ quality_code: string }>`select quality_code from factory where id = ${data.id}`;
     if (!rows.length) throw new Error("not found");
@@ -287,7 +287,7 @@ export const setFactoryPlan = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => planInput.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "accounts", "edit");
     const sql = await getSql();
     await sql`update factory set plan = ${data.plan}, updated_at = now() where id = ${data.id}`;
     void logAudit({ actorUserId: context.userId, action: "factory.set_plan", entityType: "factory", entityId: data.id, detail: { plan: data.plan } });
@@ -312,7 +312,7 @@ export const updateFactory = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => factoryPatch.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "edit");
     const sql = await getSql();
     const p = data.patch;
     await sql`
@@ -336,7 +336,7 @@ export const addMachine = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => machineAdd.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "add");
     const sql = await getSql();
     const id = nid("m");
     await sql`insert into machine (id, factory_id, type, count, sort_order)
@@ -349,7 +349,7 @@ export const updateMachine = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => machinePatch.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "edit");
     const sql = await getSql();
     await sql`update machine set type = coalesce(${data.patch.type ?? null}, type), count = coalesce(${data.patch.count ?? null}, count) where id = ${data.id}`;
     return { ok: true };
@@ -359,7 +359,7 @@ export const removeMachine = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => z.object({ id: z.string() }).parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "delete");
     const sql = await getSql();
     await sql`delete from machine where id = ${data.id}`;
     return { ok: true };
@@ -369,7 +369,7 @@ export const addProduct = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => z.object({ factoryId: z.string() }).parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "add");
     const sql = await getSql();
     const id = nid("p");
     await sql`insert into product (id, factory_id, name, category, fabric, image, sort_order)
@@ -392,7 +392,7 @@ export const updateProduct = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => productPatch.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "edit");
     const sql = await getSql();
     const p = data.patch;
     await sql`update product set
@@ -408,7 +408,7 @@ export const removeProduct = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => z.object({ id: z.string() }).parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "delete");
     const sql = await getSql();
     await sql`delete from product where id = ${data.id}`;
     return { ok: true };
@@ -418,7 +418,7 @@ export const addTier = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => z.object({ productId: z.string() }).parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "add");
     const sql = await getSql();
     const id = nid("t");
     await sql`insert into price_tier (id, product_id, min_qty, max_qty, price, sort_order)
@@ -435,7 +435,7 @@ export const updateTier = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => tierPatch.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "edit");
     const sql = await getSql();
     const current = await sql<{ min_qty: number; max_qty: number | null; price: string }>`select min_qty, max_qty, price from price_tier where id = ${data.id}`;
     if (!current.length) throw new Error("not found");
@@ -460,7 +460,7 @@ export const removeTier = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => z.object({ id: z.string() }).parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "delete");
     const sql = await getSql();
     await sql`delete from price_tier where id = ${data.id}`;
     return { ok: true };
