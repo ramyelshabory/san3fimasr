@@ -4,6 +4,7 @@ import { DashboardShell } from "@/components/shell";
 import { Gate } from "@/components/gate";
 import { useFactoriesData, useSetFactoryStatus } from "@/lib/factories";
 import { useAddInspection, useInspectionsData, type InspectionResult } from "@/lib/inspections";
+import { exportFactoriesXlsx } from "@/lib/export-factories-xlsx";
 
 export const Route = createFileRoute("/admin/quality")({ component: QualityPage });
 
@@ -14,18 +15,36 @@ const results: { id: InspectionResult; label: string }[] = [
 ];
 
 function QualityPage() {
-  const { factories } = useFactoriesData(true);
+  const { factories, sections } = useFactoriesData(true);
   const setFactoryStatus = useSetFactoryStatus();
   const { inspections } = useInspectionsData();
   const addInspection = useAddInspection();
   const [factoryId, setFactoryId] = useState(factories[0]?.id ?? "");
   const [result, setResult] = useState<InspectionResult>("pending");
   const [note, setNote] = useState("");
+  const [exporting, setExporting] = useState(false);
 
   return (
     <DashboardShell>
       <Gate moduleId="quality">
-        <h1 className="mb-2 text-3xl font-extrabold">رقابة الجودة</h1>
+        <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
+          <h1 className="text-3xl font-extrabold">رقابة الجودة</h1>
+          <button
+            type="button"
+            disabled={exporting || factories.length === 0}
+            onClick={async () => {
+              setExporting(true);
+              try {
+                await exportFactoriesXlsx(factories, sections);
+              } finally {
+                setExporting(false);
+              }
+            }}
+            className="h-10 rounded-xl border border-line bg-surface px-4 text-sm font-bold disabled:opacity-50"
+          >
+            {exporting ? "جاري التجهيز…" : `تنزيل إكسل (${factories.length} مصنع)`}
+          </button>
+        </div>
         <p className="mb-6 text-sm text-muted">
           المطابقة تصدر كود تصنيع وتعتمد المصنع فيظهر للعملاء. غير المطابق لا يظهر.
         </p>
