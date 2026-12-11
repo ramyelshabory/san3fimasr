@@ -1,21 +1,24 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { getMyRole } from "@/lib/account.functions";
+import { getMyAccess } from "@/lib/account.functions";
 
 /**
  * Layout route for `/factories` and `/factories/$factoryId` (the admin
- * factory list + editor) — same server-side admin guard as `admin.tsx`.
- * See that file's header comment for why this exists alongside the
- * `useAdminAccess()` check `DashboardShell` already does client-side.
+ * factory list + editor) — same server-side guard as `admin.tsx`. See that
+ * file's header comment for why this exists alongside the `useAdminAccess()`
+ * check `DashboardShell` already does client-side, and why `kind !== "none"`
+ * (not literally `"admin"`) is the right check now that a linked, active
+ * team member (migrations/0009_roles_and_employee_accounts.sql) can reach
+ * the dashboard too.
  */
 export const Route = createFileRoute("/factories")({
   beforeLoad: async () => {
-    let role: string | null = null;
+    let kind: "admin" | "employee" | "none" = "none";
     try {
-      role = (await getMyRole()).role;
+      kind = (await getMyAccess()).kind;
     } catch {
-      role = null;
+      kind = "none";
     }
-    if (role !== "admin") {
+    if (kind === "none") {
       throw redirect({ to: "/login" });
     }
   },

@@ -24,7 +24,7 @@ import { factoryMatches, useFactoriesData, useFactorySearch } from "@/lib/factor
 import { useEmployeesData } from "@/lib/employees";
 import { useOperations } from "@/lib/operations";
 import { canAccess, MODULES, usePlatform, type ModuleId } from "@/lib/platform";
-import { useAdminAccess } from "@/lib/use-role";
+import { useAdminAccess, type AdminAccessState } from "@/lib/use-role";
 
 const icons: Record<ModuleId, typeof Factory> = {
   overview: LayoutDashboard,
@@ -58,10 +58,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     setOpen(false);
   }, [pathname]);
 
-  if (access === "loading") {
+  if (access.status === "loading") {
     return <div className="grid min-h-screen place-items-center text-sm text-muted">بنراجع صلاحية الأدمن...</div>;
   }
-  if (access !== "admin") {
+  if (access.status !== "owner" && access.status !== "employee") {
     return (
       <SiteShell>
         <div className="mx-auto max-w-lg">
@@ -82,12 +82,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-screen">
         <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col bg-sidebar text-sidebar-fg md:flex">
           <Brand />
-          <Nav pathname={pathname} activeEmployeeId={activeEmployeeId} employees={employees} />
-          <RoleSelect
-            employees={employees}
-            activeEmployeeId={activeEmployeeId}
-            onChange={setActiveEmployee}
-          />
+          <Nav pathname={pathname} access={access} activeEmployeeId={activeEmployeeId} employees={employees} />
+          {access.status === "owner" ? (
+            <RoleSelect employees={employees} activeEmployeeId={activeEmployeeId} onChange={setActiveEmployee} />
+          ) : (
+            <p className="px-4 pb-5 text-xs text-sidebar-muted">
+              تعمل بصلاحية «{access.access.roleName}»
+            </p>
+          )}
           <div className="px-4 pb-5">
             <AccountSlot />
           </div>
@@ -133,12 +135,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <X className="size-5" />
               </button>
             </div>
-            <Nav pathname={pathname} activeEmployeeId={activeEmployeeId} employees={employees} />
-            <RoleSelect
-              employees={employees}
-              activeEmployeeId={activeEmployeeId}
-              onChange={setActiveEmployee}
-            />
+            <Nav pathname={pathname} access={access} activeEmployeeId={activeEmployeeId} employees={employees} />
+            {access.status === "owner" ? (
+              <RoleSelect employees={employees} activeEmployeeId={activeEmployeeId} onChange={setActiveEmployee} />
+            ) : null}
           </aside>
         </div>
       ) : null}
@@ -267,14 +267,23 @@ function Brand() {
 
 function Nav({
   pathname,
+  access,
   activeEmployeeId,
   employees,
 }: {
   pathname: string;
+  access: AdminAccessState;
   activeEmployeeId: string;
   employees: { id: string; permissions: string[] }[];
 }) {
-  const visible = MODULES.filter((item) => canAccess(employees, activeEmployeeId, item.id));
+  // The owner's nav still reflects the "تعمل بصلاحية" preview roster, same
+  // as before. A real team member sees exactly the modules their own role
+  // grants "view" on — never the roleplay roster, and never more than what
+  // `requirePermission` would actually let their account's calls through.
+  const visible =
+    access.status === "employee"
+      ? MODULES.filter((item) => access.access.permissions[item.id]?.includes("view"))
+      : MODULES.filter((item) => canAccess(employees, activeEmployeeId, item.id));
   return (
     <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-4">
       {visible.map((link) => {

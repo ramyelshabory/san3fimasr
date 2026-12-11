@@ -40,7 +40,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2">
             <WhatsAppButton compact onClick={shareSite} label="شارك الموقع على واتساب" />
             <AccountSlot />
-            {access === "admin" ? (
+            {access.status === "owner" || access.status === "employee" ? (
               <Link
                 to="/admin"
                 className="inline-flex h-9 items-center rounded-xl bg-primary px-3 text-sm font-bold text-primary-fg sm:h-11 sm:px-4"

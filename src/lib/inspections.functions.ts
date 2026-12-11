@@ -13,7 +13,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
-import { logAudit, requireAdmin } from "@/lib/rbac";
+import { logAudit, requirePermission } from "@/lib/rbac";
 
 export type InspectionResult = "pending" | "pass" | "fail";
 export type Inspection = {
@@ -37,7 +37,7 @@ function nid(prefix: string) {
 export const listInspections = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "view");
     const sql = await getSql();
     const rows = await sql<InspectionRow>`select * from inspection order by created_at desc`;
     return { inspections: rows.map(toInspection) };
@@ -54,7 +54,7 @@ export const addInspection = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => inspectionDraft.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "add");
     const sql = await getSql();
     const id = nid("q");
     await sql`insert into inspection (id, factory_id, factory_name, result, note)
@@ -68,7 +68,7 @@ export const setInspectionResult = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => resultInput.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "quality", "approve");
     const sql = await getSql();
     await sql`update inspection set result = ${data.result}, updated_at = now() where id = ${data.id}`;
     void logAudit({ actorUserId: context.userId, action: "inspection.set_result", entityType: "inspection", entityId: data.id, detail: { result: data.result } });

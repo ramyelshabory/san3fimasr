@@ -16,7 +16,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
-import { logAudit, requireAdmin } from "@/lib/rbac";
+import { logAudit, requirePermission } from "@/lib/rbac";
 
 export type ConsultStatus = "new" | "in_progress" | "done";
 export type Consultation = {
@@ -43,7 +43,7 @@ function nid(prefix: string) {
 export const listConsultations = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "consultations", "view");
     const sql = await getSql();
     const rows = await sql<ConsultationRow>`select * from consultation order by created_at desc`;
     return { consultations: rows.map(toConsultation) };
@@ -73,7 +73,7 @@ export const setConsultationStatus = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .inputValidator((input: unknown) => statusInput.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.userId);
+    await requirePermission(context.userId, "consultations", "approve");
     const sql = await getSql();
     await sql`update consultation set status = ${data.status}, updated_at = now() where id = ${data.id}`;
     void logAudit({ actorUserId: context.userId, action: "consultation.set_status", entityType: "consultation", entityId: data.id, detail: { status: data.status } });
