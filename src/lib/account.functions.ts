@@ -165,17 +165,29 @@ export const confirmPasswordReset = createServerFn({ method: "POST" })
       limit 1
     `;
     if (!rows[0]) return { ok: false as const, reason: "الكود غير صحيح أو انتهت صلاحيته." };
+    const users = await sql<{ id: string }>`select id from "user" where lower(email) = ${email}`;
+    const userId = users[0]?.id;
+    if (!userId) return { ok: false as const, reason: "مفيش حساب بالإيميل ده." };
     const password = await hashPassword(data.password);
     const updated = await sql<{ id: string }>`
       update "account"
       set password = ${password}, "updatedAt" = now()
-      where "userId" in (select id from "user" where lower(email) = ${email})
-        and "providerId" = 'credential'
+      where "userId" = ${userId} and "providerId" = 'credential'
       returning id
     `;
-    await sql`update password_reset set used = true where id = ${rows[0].id}`;
     if (!updated.length) {
-      return { ok: false as const, reason: "الحساب ده داخل بجوجل، ومفيهوش كلمة سر نغيرها." };
+      // No credential account yet — this user only ever signed in via Google
+      // (or another federated provider), so there's nothing to UPDATE. Add
+      // one, the same way Better Auth's own email/password sign-up does
+      // (`accountId = user.id`, `providerId = 'credential'`), so a Google-only
+      // account can now ALSO sign in with an email/mobile + password it sets
+      // here — it's additive, the Google sign-in keeps working exactly as
+      // before.
+      await sql`
+        insert into "account" (id, "accountId", "providerId", "userId", password, "updatedAt")
+        values (${randomBytes(12).toString("hex")}, ${userId}, 'credential', ${userId}, ${password}, now())
+      `;
     }
+    await sql`update password_reset set used = true where id = ${rows[0].id}`;
     return { ok: true as const };
   });
