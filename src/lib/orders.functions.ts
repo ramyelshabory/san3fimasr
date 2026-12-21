@@ -16,6 +16,7 @@ import { z } from "zod";
 import { getSql } from "@/lib/db";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { logAudit, requirePermission } from "@/lib/rbac";
+import { recordOrderCompletionCommission } from "@/lib/finance.functions";
 
 export type OrderStatus =
   | "new"
@@ -86,6 +87,11 @@ export async function applyOrderStatus(args: {
     insert into order_status_history (id, order_id, from_status, to_status, actor_user_id, note)
     values (${nid("osh")}, ${args.orderId}, ${args.from}, ${args.to}, ${args.actorUserId}, ${args.note ?? ""})
   `;
+  // Phase 12: freeze the platform's commission on this order the moment it
+  // actually completes, at whatever rate applies today.
+  if (args.to === "completed") {
+    await recordOrderCompletionCommission(args.orderId);
+  }
 }
 
 export type Order = {
@@ -100,6 +106,11 @@ export type Order = {
   phone: string;
   note: string;
   status: OrderStatus;
+  /** Set once an order reaches `completed` — see `applyOrderStatus`. Never
+   * present on a fresh order draft (hence optional, not just nullable), so
+   * existing `Omit<Order, "id" | "status">` create-order call sites don't
+   * need to pass it. */
+  commissionAmount?: number | null;
 };
 
 type OrderRow = {
@@ -114,6 +125,7 @@ type OrderRow = {
   phone: string;
   note: string;
   status: OrderStatus;
+  commission_amount: string | null;
 };
 
 function toOrder(row: OrderRow): Order {
@@ -129,6 +141,7 @@ function toOrder(row: OrderRow): Order {
     phone: row.phone,
     note: row.note,
     status: row.status,
+    commissionAmount: row.commission_amount == null ? null : Number(row.commission_amount),
   };
 }
 
