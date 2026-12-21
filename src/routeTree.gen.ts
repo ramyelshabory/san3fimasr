@@ -17,11 +17,13 @@ import { Route as GalleryRouteImport } from './routes/gallery'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TrackOrderRouteImport } from './routes/track-order'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAccountsRouteImport } from './routes/admin/accounts'
 import { Route as AdminCampaignsRouteImport } from './routes/admin/campaigns'
 import { Route as AdminConsultationsRouteImport } from './routes/admin/consultations'
 import { Route as AdminDepartmentsRouteImport } from './routes/admin/departments'
+import { Route as AdminDisputesRouteImport } from './routes/admin/disputes'
 import { Route as AdminEmployeesRouteImport } from './routes/admin/employees'
 import { Route as AdminFieldRouteImport } from './routes/admin/field'
 import { Route as AdminOrdersRouteImport } from './routes/admin/orders'
@@ -74,6 +76,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TrackOrderRoute = TrackOrderRouteImport.update({
+  id: '/track-order',
+  path: '/track-order',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -97,6 +104,11 @@ const AdminConsultationsRoute = AdminConsultationsRouteImport.update({
 const AdminDepartmentsRoute = AdminDepartmentsRouteImport.update({
   id: '/departments',
   path: '/departments',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminDisputesRoute = AdminDisputesRouteImport.update({
+  id: '/disputes',
+  path: '/disputes',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminEmployeesRoute = AdminEmployeesRouteImport.update({
@@ -164,10 +176,12 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/track-order': typeof TrackOrderRoute
   '/admin/accounts': typeof AdminAccountsRoute
   '/admin/campaigns': typeof AdminCampaignsRoute
   '/admin/consultations': typeof AdminConsultationsRoute
   '/admin/departments': typeof AdminDepartmentsRoute
+  '/admin/disputes': typeof AdminDisputesRoute
   '/admin/employees': typeof AdminEmployeesRoute
   '/admin/field': typeof AdminFieldRoute
   '/admin/orders': typeof AdminOrdersRoute
@@ -188,10 +202,12 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/track-order': typeof TrackOrderRoute
   '/admin/accounts': typeof AdminAccountsRoute
   '/admin/campaigns': typeof AdminCampaignsRoute
   '/admin/consultations': typeof AdminConsultationsRoute
   '/admin/departments': typeof AdminDepartmentsRoute
+  '/admin/disputes': typeof AdminDisputesRoute
   '/admin/employees': typeof AdminEmployeesRoute
   '/admin/field': typeof AdminFieldRoute
   '/admin/orders': typeof AdminOrdersRoute
@@ -215,10 +231,12 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/profile': typeof ProfileRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/track-order': typeof TrackOrderRoute
   '/admin/accounts': typeof AdminAccountsRoute
   '/admin/campaigns': typeof AdminCampaignsRoute
   '/admin/consultations': typeof AdminConsultationsRoute
   '/admin/departments': typeof AdminDepartmentsRoute
+  '/admin/disputes': typeof AdminDisputesRoute
   '/admin/employees': typeof AdminEmployeesRoute
   '/admin/field': typeof AdminFieldRoute
   '/admin/orders': typeof AdminOrdersRoute
@@ -243,10 +261,12 @@ export interface FileRouteTypes {
     | '/login'
     | '/profile'
     | '/sitemap.xml'
+    | '/track-order'
     | '/admin/accounts'
     | '/admin/campaigns'
     | '/admin/consultations'
     | '/admin/departments'
+    | '/admin/disputes'
     | '/admin/employees'
     | '/admin/field'
     | '/admin/orders'
@@ -267,10 +287,12 @@ export interface FileRouteTypes {
     | '/login'
     | '/profile'
     | '/sitemap.xml'
+    | '/track-order'
     | '/admin/accounts'
     | '/admin/campaigns'
     | '/admin/consultations'
     | '/admin/departments'
+    | '/admin/disputes'
     | '/admin/employees'
     | '/admin/field'
     | '/admin/orders'
@@ -293,10 +315,12 @@ export interface FileRouteTypes {
     | '/login'
     | '/profile'
     | '/sitemap.xml'
+    | '/track-order'
     | '/admin/accounts'
     | '/admin/campaigns'
     | '/admin/consultations'
     | '/admin/departments'
+    | '/admin/disputes'
     | '/admin/employees'
     | '/admin/field'
     | '/admin/orders'
@@ -320,6 +344,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ProfileRoute: typeof ProfileRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TrackOrderRoute: typeof TrackOrderRoute
   DirectoryFactoryIdRoute: typeof DirectoryFactoryIdRoute
   DirectoryIndexRoute: typeof DirectoryIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -383,6 +408,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/track-order': {
+      id: '/track-order'
+      path: '/track-order'
+      fullPath: '/track-order'
+      preLoaderRoute: typeof TrackOrderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/': {
       id: '/admin/'
       path: '/'
@@ -416,6 +448,13 @@ declare module '@tanstack/react-router' {
       path: '/departments'
       fullPath: '/admin/departments'
       preLoaderRoute: typeof AdminDepartmentsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/disputes': {
+      id: '/admin/disputes'
+      path: '/disputes'
+      fullPath: '/admin/disputes'
+      preLoaderRoute: typeof AdminDisputesRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/employees': {
@@ -503,6 +542,7 @@ interface AdminRouteChildren {
   AdminCampaignsRoute: typeof AdminCampaignsRoute
   AdminConsultationsRoute: typeof AdminConsultationsRoute
   AdminDepartmentsRoute: typeof AdminDepartmentsRoute
+  AdminDisputesRoute: typeof AdminDisputesRoute
   AdminEmployeesRoute: typeof AdminEmployeesRoute
   AdminFieldRoute: typeof AdminFieldRoute
   AdminOrdersRoute: typeof AdminOrdersRoute
@@ -517,6 +557,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminCampaignsRoute: AdminCampaignsRoute,
   AdminConsultationsRoute: AdminConsultationsRoute,
   AdminDepartmentsRoute: AdminDepartmentsRoute,
+  AdminDisputesRoute: AdminDisputesRoute,
   AdminEmployeesRoute: AdminEmployeesRoute,
   AdminFieldRoute: AdminFieldRoute,
   AdminOrdersRoute: AdminOrdersRoute,
@@ -551,6 +592,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ProfileRoute: ProfileRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TrackOrderRoute: TrackOrderRoute,
   DirectoryFactoryIdRoute: DirectoryFactoryIdRoute,
   DirectoryIndexRoute: DirectoryIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
