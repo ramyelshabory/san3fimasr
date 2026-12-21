@@ -5,12 +5,7 @@ import { Gate } from "@/components/gate";
 import { StatusBadge } from "@/components/status-badge";
 import { machineTotal, money, useFactoriesData } from "@/lib/factories";
 import { ORDER_STATUSES, orderStatusLabel, useOrdersData, type OrderStatus } from "@/lib/orders";
-import { useConsultationsData } from "@/lib/consultations";
-import { useVisitsData } from "@/lib/visits";
-import { useInspectionsData } from "@/lib/inspections";
-import { useDisputesData } from "@/lib/disputes";
-import { useCampaignsData } from "@/lib/campaigns";
-import { useEmployeesData } from "@/lib/employees";
+import { useOverviewCounts } from "@/lib/admin-overview";
 import { useFinanceSummary } from "@/lib/finance";
 
 export const Route = createFileRoute("/admin/")({
@@ -30,24 +25,20 @@ function orderStatusColor(status: OrderStatus) {
 function AdminHome() {
   const { factories } = useFactoriesData(true);
   const { orders } = useOrdersData();
-  const { consultations } = useConsultationsData();
-  const { visits } = useVisitsData();
-  const { inspections } = useInspectionsData();
-  const { disputes } = useDisputesData();
-  const { campaigns } = useCampaignsData();
-  const { employees } = useEmployeesData();
+  const { counts } = useOverviewCounts();
   const { summary } = useFinanceSummary();
 
   const approved = factories.filter((factory) => factory.status === "approved").length;
   const pendingFactories = factories.filter((factory) => factory.status === "pending");
   const pending = pendingFactories.length;
   const suspended = factories.filter((factory) => factory.status === "suspended").length;
-  const pendingQuality = inspections.filter((inspection) => inspection.result === "pending").length;
   const capacity = factories.reduce((sum, factory) => sum + factory.dailyCapacity, 0);
-  const openDisputes = disputes.filter((dispute) => dispute.status === "open").length;
-  const newConsultations = consultations.filter((item) => item.status === "new").length;
-  const activeCampaigns = campaigns.filter((campaign) => campaign.status === "running").length;
-  const activeEmployees = employees.filter((employee) => employee.active).length;
+  const pendingQuality = counts?.pendingQualityCount ?? 0;
+  const openDisputes = counts?.openDisputes ?? 0;
+  const newConsultations = counts?.newConsultations ?? 0;
+  const activeCampaigns = counts?.activeCampaigns ?? 0;
+  const activeEmployees = counts?.activeEmployees ?? 0;
+  const visitsCount = counts?.totalVisits ?? 0;
 
   const ordersByStatus = ORDER_STATUSES.map((status) => ({
     status,
@@ -111,7 +102,7 @@ function AdminHome() {
             value={String(pendingQuality)}
             to={pendingQuality > 0 ? "/admin/quality" : undefined}
           />
-          <Stat label="زيارات ميدانية" value={String(visits.length)} />
+          <Stat label="زيارات ميدانية" value={String(visitsCount)} />
           <Stat
             label="استشارات جديدة"
             value={String(newConsultations)}
