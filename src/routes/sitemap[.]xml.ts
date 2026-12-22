@@ -26,7 +26,6 @@ export const Route = createFileRoute("/sitemap.xml")({
         const staticUrls = [
           { loc: "/", changefreq: "weekly", priority: "1.0" },
           { loc: "/directory", changefreq: "daily", priority: "0.9" },
-          { loc: "/gallery", changefreq: "weekly", priority: "0.6" },
           { loc: "/consult", changefreq: "monthly", priority: "0.7" },
           { loc: "/privacy", changefreq: "yearly", priority: "0.2" },
         ];
