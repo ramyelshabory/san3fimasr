@@ -51,6 +51,7 @@ function PublicFactoryPage() {
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
   const [sent, setSent] = useState(false);
+  const [sentOrderId, setSentOrderId] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
 
@@ -181,7 +182,10 @@ function PublicFactoryPage() {
               phone: phone.trim(),
               note: note.trim(),
             })
-              .then(() => setSent(true))
+              .then((result) => {
+                setSentOrderId(result.id);
+                setSent(true);
+              })
               .catch(() => setError("حصل خطأ في الإرسال، جرّب تاني."))
               .finally(() => setSending(false));
           }}
@@ -272,7 +276,16 @@ function PublicFactoryPage() {
             <textarea className="field" rows={3} value={note} onChange={(event) => setNote(event.target.value)} />
           </label>
           {error ? <p className="text-sm font-semibold text-bad">{error}</p> : null}
-          {sent ? <p className="text-sm font-semibold text-ok">الطلب اتبعت لفريق التشغيل.</p> : null}
+          {sent ? (
+            <p className="text-sm font-semibold text-ok">
+              الطلب اتبعت لفريق التشغيل. رقم طلبك: <span dir="ltr">{sentOrderId}</span> — احتفظ بيه
+              عشان تقدر{" "}
+              <Link to="/track-order" className="font-bold underline">
+                تتبع حالته
+              </Link>{" "}
+              لاحقًا.
+            </p>
+          ) : null}
           <button
             type="submit"
             disabled={sending}

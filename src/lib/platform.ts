@@ -20,6 +20,7 @@ export const MODULES = [
   { id: "overview", label: "نظرة عامة", to: "/admin" },
   { id: "factories", label: "المصانع", to: "/factories" },
   { id: "orders", label: "الطلبات", to: "/admin/orders" },
+  { id: "disputes", label: "النزاعات", to: "/admin/disputes" },
   { id: "employees", label: "الموظفون", to: "/admin/employees" },
   { id: "campaigns", label: "الحملات", to: "/admin/campaigns" },
   { id: "field", label: "التسويق الميداني", to: "/admin/field" },
