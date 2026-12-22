@@ -26,7 +26,7 @@ export const Route = createFileRoute("/directory/")({
 function DirectoryPage() {
   const { q, section } = Route.useSearch();
   const navigate = useNavigate();
-  const { factories, sections } = useFactoriesData();
+  const { factories, sections, isLoading } = useFactoriesData();
   const [query, setQuery] = useState(q);
   const sectionId = section || "الكل";
 
@@ -77,10 +77,22 @@ function DirectoryPage() {
           </button>
         ))}
       </div>
-      {results.length === 0 ? (
-        <p className="rounded-card border border-dashed border-line bg-surface p-8 text-center text-sm text-muted">
-          لا يوجد مصنع معتمد مطابق.
-        </p>
+      {isLoading ? (
+        <p className="p-8 text-center text-sm text-muted">بنحمّل المصانع...</p>
+      ) : results.length === 0 ? (
+        <div className="rounded-card border border-dashed border-line bg-surface p-8 text-center">
+          <p className="text-sm text-muted">
+            {factories.length === 0
+              ? "بنزور المصانع ونوثّقها دلوقتي، ولسه مفيش مصنع منشور. قولنا محتاج تصنّع إيه، ونرجعلك."
+              : "مفيش مصنع معتمد مطابق لبحثك. قولنا محتاج تصنّع إيه، ونرجعلك."}
+          </p>
+          <Link
+            to="/consult"
+            className="mt-4 inline-flex h-11 items-center rounded-xl bg-primary px-5 text-sm font-bold text-primary-fg"
+          >
+            ابعت طلبك
+          </Link>
+        </div>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {results.map((factory) => {

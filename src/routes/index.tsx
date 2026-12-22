@@ -19,12 +19,6 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-const shots = [
-  { src: "/media/workshop-1.jpg", title: "ورشة بيجام" },
-  { src: "/media/machines.jpg", title: "خط المكن" },
-  { src: "/media/tee.jpg", title: "تيشيرت سادة" },
-];
-
 function HomePage() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
@@ -62,13 +56,10 @@ function HomePage() {
         <div className="relative">
           <Picture
             src="/media/workshop-1.jpg"
-            alt="ورشة ملابس في شبرا الخيمة"
+            alt=""
             className="h-72 w-full rounded-card object-cover md:h-96"
             priority
           />
-          <p className="absolute bottom-4 right-4 rounded-xl bg-surface px-3 py-2 text-sm font-bold">
-            كود الجودة SM-2026-014
-          </p>
         </div>
       </section>
 
@@ -94,22 +85,6 @@ function HomePage() {
           </Link>
         </div>
         <SectionPicker />
-      </section>
-
-      <section className="mt-12">
-        <div className="mb-4 flex items-end justify-between">
-          <h2 className="text-2xl font-extrabold">من الورشة</h2>
-          <Link to="/gallery" className="text-sm font-bold text-primary">
-            المعرض
-          </Link>
-        </div>
-        <div className="grid grid-cols-3 gap-3">
-          {shots.map((shot) => (
-            <figure key={shot.src} className="overflow-hidden rounded-card">
-              <Picture src={shot.src} alt={shot.title} className="h-28 w-full object-cover md:h-44" />
-            </figure>
-          ))}
-        </div>
       </section>
 
       <section className="mt-12 grid gap-4 rounded-card bg-sidebar p-6 text-sidebar-fg md:grid-cols-[1.4fr_auto] md:items-center">
@@ -180,10 +155,13 @@ function SectionPicker() {
       ) : null}
       {list.length === 0 ? (
         <div className="mt-4 rounded-card border border-dashed border-line bg-surface p-8 text-center">
-          <p className="text-sm text-muted">لسه مفيش مصنع معتمد في القسم ده.</p>
-          <Link to="/login" className="mt-3 inline-block text-sm font-bold text-primary">
-            سجّل مصنعك
-          </Link>
+          <p className="text-sm text-muted">لسه مفيش مصنع معتمد في القسم ده. قولنا محتاج تصنّع إيه، ونرجعلك لما نلاقي مصنع مناسب.</p>
+          <p className="mt-4 flex flex-wrap items-center justify-center gap-4 text-sm font-bold">
+            <Link to="/consult" className="inline-flex h-11 items-center rounded-xl bg-primary px-5 text-primary-fg">
+              ابعت طلبك
+            </Link>
+            <Link to="/login" className="text-primary">سجّل مصنعك</Link>
+          </p>
         </div>
       ) : (
         <div className="mt-4 grid gap-4 md:grid-cols-2">

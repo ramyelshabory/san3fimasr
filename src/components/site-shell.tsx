@@ -10,7 +10,6 @@ import { usePlatform } from "@/lib/platform";
 const links = [
   { to: "/", label: "الرئيسية", search: undefined },
   { to: "/directory", label: "المصانع", search: { q: "", section: "" } },
-  { to: "/gallery", label: "المعرض", search: undefined },
   { to: "/consult", label: "استشارات", search: undefined },
 ] as const;
 
