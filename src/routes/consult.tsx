@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { PrivacyNote } from "@/components/privacy-note";
 import { SiteShell } from "@/components/site-shell";
 import { useCreateConsultation } from "@/lib/consultations";
 
@@ -114,7 +115,8 @@ function ConsultPage() {
             required
           />
         </label>
-        <div className="md:col-span-2">
+        <div className="grid gap-2 md:col-span-2 md:justify-items-start">
+          <PrivacyNote action="إرسال الطلب" />
           <button
             type="submit"
             disabled={sending}

@@ -25,6 +25,10 @@ import {
   renderWebManifest,
 } from "../../scripts/grok-pwa-shared.mjs";
 
+// Off unless asked for: it loads a third-party script from grok.com on every
+// page, sign-in included, which the privacy policy does not allow for.
+process.env.VITE_GROK_EXTENSIONS ??= "0";
+
 interface GrokPwaEvent {
   url: URL;
   req: { method: string; headers: Headers };
