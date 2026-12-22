@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.san3fimasr.app",
+      "sha256_cert_fingerprints": ["DB:ED:61:6E:3F:26:CA:E6:CF:22:3E:83:44:AA:B6:DD:A0:ED:59:61:E4:B3:E8:34:2D:7F:1B:71:97:6C:E4:EA"]
+    }
+  }
+]
