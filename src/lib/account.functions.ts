@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { createServerFn } from "@tanstack/react-start";
 import { hashPassword } from "better-auth/crypto";
 import { z } from "zod";
@@ -6,14 +6,15 @@ import { isPhoneEmail } from "@/lib/account-id";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 import { emailConfigured, sendEmail } from "@/lib/email.server";
+import {
+  issueResetCode,
+  linkEmployeeByVerifiedEmail,
+  redeemResetCode,
+} from "@/lib/password-reset.server";
 
 const kindSchema = z.object({
   kind: z.enum(["auto", "factory", "buyer"]).optional(),
 });
-
-function codeHash(code: string) {
-  return createHash("sha256").update(code).digest("hex");
-}
 
 export const claimAccount = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -40,14 +41,9 @@ export const claimAccount = createServerFn({ method: "POST" })
     // email (migrations/0009_roles_and_employee_accounts.sql) — the first
     // time that email signs in, it starts getting the module permissions
     // its assigned role grants, with no further action from the admin.
-    // Never overwrites an existing link (first sign-in wins) and never
-    // matches a blank email (every employee row defaults to '').
-    if (isEmail && email) {
-      await sql`
-        update employee set account_user_id = ${context.userId}
-        where account_user_id is null and email != '' and lower(email) = lower(${email})
-      `;
-    }
+    // Never overwrites an existing link, and requires a verified email (Google
+    // sign-in, or a completed email reset) — see linkEmployeeByVerifiedEmail.
+    if (isEmail) await linkEmployeeByVerifiedEmail(sql, context.userId);
     if (rows[0]) return { role: rows[0].role };
     const existing = await sql<{ role: string }>`select role from app_role where user_id = ${context.userId}`;
     return { role: existing[0]?.role ?? "buyer" };
@@ -102,30 +98,19 @@ const resetRequest = z.object({ email: z.string().min(3) });
 export const requestPasswordReset = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => resetRequest.parse(input))
   .handler(async ({ data }) => {
-    const sql = await getSql();
     const email = data.email.trim().toLowerCase();
-    const users = await sql<{ id: string }>`select id from "user" where lower(email) = ${email}`;
-    if (!users.length) return { found: false as const };
-    const code = String(100000 + (randomBytes(3).readUIntBE(0, 3) % 900000));
-    const id = randomBytes(12).toString("hex");
-    const expires = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-    await sql`
-      insert into password_reset (id, email, code_hash, expires_at)
-      values (${id}, ${email}, ${codeHash(code)}, ${expires})
-    `;
-    // Security: once a real email provider is configured, the code must never
-    // be returned to the client — it goes to the account's inbox only.
-    // Without one configured (local/dev/preview with no RESEND_API_KEY), fall
-    // back to the old behavior of returning it so the on-screen dev flow
-    // keeps working.
-    if (isPhoneEmail(email)) {
-      // Phone-based accounts have no real inbox to email; keep the on-screen
-      // fallback for these regardless of email configuration.
-      return { found: true as const, code };
-    }
-    if (!emailConfigured()) {
-      return { found: true as const, code };
-    }
+    // A mobile number has no channel we can send a code to yet, so there is no
+    // way to prove who is asking. Reset stays off for these accounts until
+    // SMS/WhatsApp delivery exists. Never show the code on screen instead.
+    if (isPhoneEmail(email)) return { status: "phone_unsupported" as const };
+    // On-screen codes are for the local PGLite sandbox only, never for an
+    // environment holding real accounts.
+    const localOnly = !process.env.DATABASE_URL && process.env.NODE_ENV !== "production";
+    if (!emailConfigured() && !localOnly) return { status: "delivery_failed" as const };
+    const issued = await issueResetCode(await getSql(), email);
+    if (issued.status !== "issued") return { status: issued.status };
+    const { code } = issued;
+    if (!emailConfigured()) return { status: "sent" as const, devCode: code };
     const sent = await sendEmail({
       to: email,
       subject: "كود استعادة كلمة السر — صنع في مصر",
@@ -138,11 +123,9 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
         </div>
       `,
     });
-    // If the send genuinely failed (provider down, bad key), do NOT fall back
-    // to revealing the code — that would reopen the exact leak this is
-    // fixing. Tell the client delivery failed instead; the user can retry.
-    if (!sent) return { found: true as const, code: undefined, deliveryFailed: true as const };
-    return { found: true as const, code: undefined };
+    // On a failed send, say so. Falling back to showing the code would reopen
+    // the takeover this closes.
+    return { status: sent ? ("sent" as const) : ("delivery_failed" as const) };
   });
 
 const resetConfirm = z.object({
@@ -156,15 +139,9 @@ export const confirmPasswordReset = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const sql = await getSql();
     const email = data.email.trim().toLowerCase();
-    const rows = await sql<{ id: string }>`
-      select id from password_reset
-      where email = ${email}
-        and code_hash = ${codeHash(data.code.trim())}
-        and used = false
-        and expires_at > now()
-      limit 1
-    `;
-    if (!rows[0]) return { ok: false as const, reason: "الكود غير صحيح أو انتهت صلاحيته." };
+    if (isPhoneEmail(email) || !(await redeemResetCode(sql, email, data.code))) {
+      return { ok: false as const, reason: "الكود غير صحيح أو انتهت صلاحيته. اطلب كود جديد." };
+    }
     const users = await sql<{ id: string }>`select id from "user" where lower(email) = ${email}`;
     const userId = users[0]?.id;
     if (!userId) return { ok: false as const, reason: "مفيش حساب بالإيميل ده." };
@@ -188,6 +165,9 @@ export const confirmPasswordReset = createServerFn({ method: "POST" })
         values (${randomBytes(12).toString("hex")}, ${userId}, 'credential', ${userId}, ${password}, now())
       `;
     }
-    await sql`update password_reset set used = true where id = ${rows[0].id}`;
+    // The code reached this inbox, so the address is proven. Sign every device
+    // out: a reset is what someone does after losing control of the account.
+    await sql`update "user" set "emailVerified" = true, "updatedAt" = now() where id = ${userId}`;
+    await sql`delete from "session" where "userId" = ${userId}`;
     return { ok: true as const };
   });

@@ -92,18 +92,28 @@ function LoginPage() {
       if (!codeRequested) {
         const sent = await requestPasswordReset({ data: { email: parsed.email } });
         setPending(false);
-        if (!sent.found) {
-          setError("مفيش حساب بالإيميل أو الرقم ده.");
+        if (sent.status === "phone_unsupported") {
+          setError(
+            "استعادة كلمة السر برقم الموبايل متوقفة مؤقتًا لحماية حسابك. لو لسه داخل من جهاز تاني، غيّرها من صفحة حسابي.",
+          );
           return;
         }
-        if ("deliveryFailed" in sent && sent.deliveryFailed) {
+        if (sent.status === "no_account") {
+          setError("مفيش حساب بالإيميل ده.");
+          return;
+        }
+        if (sent.status === "too_many") {
+          setError("طلبت أكواد كتير. استنى ربع ساعة وحاول تاني.");
+          return;
+        }
+        if (sent.status === "delivery_failed") {
           setError("حصلت مشكلة في إرسال الإيميل. حاول تاني بعد شوية.");
           return;
         }
         setCodeRequested(true);
-        if (sent.code) {
-          setIssuedCode(sent.code);
-          setNotice("البريد مش متوصل، فكود الاستعادة ظاهر تحت. صالح 15 دقيقة.");
+        if (sent.devCode) {
+          setIssuedCode(sent.devCode);
+          setNotice("نسخة تطوير محلية: الكود ظاهر تحت. صالح 15 دقيقة.");
         } else {
           setNotice("بعتنالك كود الاستعادة على الإيميل. صالح 15 دقيقة.");
         }
