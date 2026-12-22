@@ -71,7 +71,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
       </header>
       <main className="mx-auto w-full max-w-6xl px-4 py-6 pb-16">{children}</main>
       <footer className="border-t border-line px-4 py-8 text-center text-sm text-muted">
-        صنع في مصر · مجاني السنة الأولى للمصانع والعملاء، وبعدها اشتراك.
+        <p>صنع في مصر · مجاني السنة الأولى للمصانع والعملاء، وبعدها اشتراك.</p>
+        <p className="mt-3 flex justify-center gap-4">
+          <Link to="/privacy" className="font-bold underline">سياسة الخصوصية</Link>
+          <Link to="/delete-account" className="font-bold underline">حذف الحساب</Link>
+        </p>
       </footer>
     </div>
   );

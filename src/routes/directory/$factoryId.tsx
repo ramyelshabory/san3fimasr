@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { OperationsSummary } from "@/components/operations-panel";
+import { PrivacyNote } from "@/components/privacy-note";
 import { SiteShell } from "@/components/site-shell";
 import { shareFactory, WhatsAppButton } from "@/components/whatsapp-share";
 import {
@@ -286,6 +287,7 @@ function PublicFactoryPage() {
               لاحقًا.
             </p>
           ) : null}
+          <PrivacyNote action="إرسال الطلب" />
           <button
             type="submit"
             disabled={sending}

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { isPhoneEmail } from "@/lib/account-id";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
+import { deleteAccountData } from "@/lib/delete-account.server";
 import { emailConfigured, sendEmail } from "@/lib/email.server";
 import {
   issueResetCode,
@@ -92,6 +93,13 @@ export const getMyAccess = createServerFn({ method: "GET" })
       permissions: (row.permissions as Record<string, string[]>) ?? {},
     };
   });
+
+/** Always the caller's own account: the id comes from the session, never from input. */
+export const deleteMyAccount = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => ({
+    status: await deleteAccountData(await getSql(), context.userId),
+  }));
 
 const resetRequest = z.object({ email: z.string().min(3) });
 

@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { PrivacyNote } from "@/components/privacy-note";
 import { SiteShell } from "@/components/site-shell";
 import { confirmPasswordReset, requestPasswordReset } from "@/lib/account.functions";
 import { parseAccountId } from "@/lib/account-id";
@@ -343,6 +344,7 @@ function LoginPage() {
             ) : null}
             {notice ? <p className="text-sm font-semibold text-ok">{notice}</p> : null}
             {error ? <p className="text-sm font-semibold text-bad">{error}</p> : null}
+            {mode === "register" ? <PrivacyNote action="إنشاء الحساب" /> : null}
             <button
               type="submit"
               disabled={pending}

@@ -70,6 +70,10 @@ function ProfilePage() {
           </button>
         </form>
 
+        <Link to="/delete-account" className="text-sm font-bold text-bad underline">
+          حذف الحساب والبيانات
+        </Link>
+
         <section className="grid gap-3">
           <h2 className="text-xl font-extrabold">مصانعي</h2>
           {mine.length === 0 ? (
